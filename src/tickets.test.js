@@ -1,0 +1,53 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, loadTickets, summarize, seedTickets } from './tickets.js'
+
+const time = '2026-12-13T12:00:00Z'
+const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
+const fresh = () => createTicket(fields, { id: 'TX-ABC', at: time })
+
+test('creation cleans fields and logs a new incident with its timestamp', () => {
+  const initial = fresh()
+  assert.equal(initial.title, 'Roll label printer stalled')
+  assert.equal(initial.details, 'A fictional lot cannot be printed.')
+  assert.equal(initial.status, 'New')
+  assert.deepEqual(initial.history, [{ at: time, action: 'Ticket created' }])
+})
+test('creation rejects empty, out-of-bounds and invalid enum input', () => {
+  for (const invalid of [{ title: '  ' }, { title: 'x'.repeat(81) }, { details: 'x' }, { area: 'Billing' }, { severity: 'Sev-0' }]) {
+    assert.throws(() => createTicket({ ...fields, ...invalid }, { id: 'TX-ABC', at: time }))
+  }
+})
+test('resolution cannot skip investigation or omit an actionable note', () => {
+  const initial = fresh()
+  assert.throws(() => transitionTicket(initial, 'Resolved', 'Fixed printer', time), /not allowed/)
+  const investigating = transitionTicket(initial, 'Investigating', '', time)
+  assert.throws(() => transitionTicket(investigating, 'Resolved', '   ', time), /resolution note/)
+  assert.throws(() => transitionTicket(investigating, 'Resolved', 'x'.repeat(241), time), /240/)
+})
+test('reopening keeps a full independent history', () => {
+  const initial = fresh()
+  const investigating = transitionTicket(initial, 'Investigating', '', time)
+  const resolved = transitionTicket(investigating, 'Resolved', 'Printer queue reset.', time)
+  const reopened = transitionTicket(resolved, 'Investigating', 'Issue returned.', time)
+  assert.equal(reopened.status, 'Investigating')
+  assert.equal(initial.history.length, 1)
+  assert.equal(reopened.history.length, 4)
+  assert.equal(reopened.history[2].note, 'Printer queue reset.')
+  assert.equal(reopened.history[3].action, 'Resolved → Investigating')
+})
+test('queue filters combine case-insensitive keyword, status and severity', () => {
+  assert.deepEqual(filterTickets(seedTickets, { query: ' DISPATCH ', status: 'New', severity: 'Critical' }).map(t => t.id), ['TX-104'])
+  assert.deepEqual(filterTickets(seedTickets, { query: 'TX-104', status: 'Resolved' }), [])
+})
+test('KPIs count critical only when open', () => {
+  const criticalResolved = transitionTicket(transitionTicket(fresh(), 'Investigating', '', time), 'Resolved', 'Printer queue repaired.', time)
+  assert.deepEqual(summarize([...seedTickets, criticalResolved]), { open: 2, critical: 1, resolved: 2 })
+})
+test('storage reload handles valid payloads, corruption and denied access', () => {
+  const stored = { getItem(key) { assert.equal(key, STORAGE_KEY); return JSON.stringify([fresh()]) } }
+  assert.deepEqual(loadTickets(stored, seedTickets), [fresh()])
+  for (const payload of [null, '{', '[{"id":"TX-104"}]']) assert.equal(loadTickets({ getItem: () => payload }, seedTickets), seedTickets)
+  assert.equal(loadTickets({ getItem() { throw Error('denied') } }, seedTickets), seedTickets)
+  assert.deepEqual(loadTickets({ getItem: () => '[]' }, seedTickets), [])
+})

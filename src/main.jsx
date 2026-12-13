@@ -1,0 +1,116 @@
+import React, { useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { AREAS, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, transitionTicket, filterTickets, summarize, loadTickets, seedTickets } from './tickets.js'
+import './style.css'
+
+const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
+const defaults = { query: '', status: '', severity: '' }
+function Status({ message }) {
+  return <div className="feedback" role="status">{message}</div>
+}
+function Ticket({ ticket, onAdvance }) {
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const next = FLOW[ticket.status][0]
+  function submit(event) {
+    event.preventDefault()
+    try {
+      onAdvance(transitionTicket(ticket, next, note, new Date().toISOString()))
+      setNote('')
+      setError('')
+    } catch (problem) {
+      setError(problem.message)
+    }
+  }
+  return <article className="ticket">
+    <div className="ticket-top"><span className="mono">{ticket.id} · {ticket.area}</span><span className={`badge ${ticket.severity.toLowerCase()}`}>{ticket.severity}</span></div>
+    <h3>{ticket.title}</h3>
+    <p>{ticket.details}</p>
+    <p className="state">Status: <strong>{ticket.status}</strong></p>
+    <details><summary>History ({ticket.history.length})</summary><ol className="history">{ticket.history.map((entry, index) => <li key={index}><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
+    <form className="transition" onSubmit={submit}>
+      <label> {next === 'Resolved' ? 'Resolution note (required)' : 'Progress note (optional)'}
+        <input value={note} onChange={event => setNote(event.target.value)} maxLength={240} required={next === 'Resolved'} />
+      </label>
+      <button type="submit">{ticket.status === 'Resolved' ? 'Reopen ticket' : next === 'Resolved' ? 'Resolve ticket' : 'Start investigation'}</button>
+      {error && <p className="error" role="alert">{error}</p>}
+    </form>
+  </article>
+}
+function App() {
+  const [tickets, setTickets] = useState(() => loadTickets({ getItem: key => window.localStorage.getItem(key) }, seedTickets))
+  const [form, setForm] = useState(emptyForm)
+  const [filters, setFilters] = useState(defaults)
+  const [feedback, setFeedback] = useState('')
+  const [error, setError] = useState('')
+  const [storageError, setStorageError] = useState(false)
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets))
+      setStorageError(false)
+    } catch {
+      setStorageError(true)
+    }
+  }, [tickets])
+  function add(event) {
+    event.preventDefault()
+    try {
+      const id = `TX-${Array.from(crypto.getRandomValues(new Uint8Array(5)), byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase()}`
+      const ticket = createTicket(form, { id, at: new Date().toISOString() })
+      setTickets(current => [ticket, ...current])
+      setForm(emptyForm)
+      setFilters(defaults)
+      setError('')
+      setFeedback(`Created ${ticket.id}.`)
+    } catch (problem) {
+      setError(problem.message)
+      setFeedback('')
+    }
+  }
+  function advance(updated) {
+    setTickets(current => current.map(ticket => ticket.id === updated.id ? updated : ticket))
+    setFeedback(`${updated.id} is now ${updated.status.toLowerCase()}.`)
+  }
+  const kpis = summarize(tickets)
+  const shown = filterTickets(tickets, filters)
+  const update = (setter, name) => event => setter(current => ({ ...current, [name]: event.target.value }))
+  return <>
+    <header><div className="shell masthead"><p className="eyebrow">Plant operations / service desk</p><h1>Textile ERP Support Desk</h1><p>Log production, stock and dispatch issues. Track how each incident gets resolved.</p><span className="demo">Portfolio demo · synthetic data only</span></div></header>
+    <main className="shell">
+      <dl className="kpis">
+        <div><dt>Open tickets</dt><dd>{kpis.open}</dd></div>
+        <div><dt>Critical open</dt><dd>{kpis.critical}</dd></div>
+        <div><dt>Resolved</dt><dd>{kpis.resolved}</dd></div>
+      </dl>
+      {storageError && <p className="error" role="alert">Browser storage is unavailable. Changes will be lost on reload.</p>}
+      <Status message={feedback} />
+      <div className="columns">
+        <section aria-labelledby="new-title" className="surface new">
+          <h2 id="new-title">Log an issue</h2>
+          <p className="subtle">Use fictional lots and locations only.</p>
+          <form className="create" onSubmit={add}>
+            <label>Title<input value={form.title} onChange={update(setForm, 'title')} placeholder="Example: Stock report is delayed" required minLength={5} maxLength={80} /></label>
+            <label>Plant area<select value={form.area} onChange={update(setForm, 'area')}>{AREAS.map(area => <option key={area}>{area}</option>)}</select></label>
+            <label>Severity<select value={form.severity} onChange={update(setForm, 'severity')}>{SEVERITIES.map(severity => <option key={severity}>{severity}</option>)}</select></label>
+            <label>Issue details<textarea value={form.details} onChange={update(setForm, 'details')} rows={4} required minLength={10} maxLength={500} /></label>
+            {error && <p className="error" role="alert">{error}</p>}
+            <button type="submit">Create ticket</button>
+          </form>
+        </section>
+        <section aria-labelledby="queue-title" className="queue">
+          <div className="surface filters">
+            <h2 id="queue-title">Incident queue</h2>
+            <div className="controls">
+              <label>Search<input type="search" value={filters.query} onChange={update(setFilters, 'query')} placeholder="ID, title or area" /></label>
+              <label>Status<select value={filters.status} onChange={update(setFilters, 'status')}><option value="">All statuses</option>{STATES.map(status => <option key={status}>{status}</option>)}</select></label>
+              <label>Severity<select value={filters.severity} onChange={update(setFilters, 'severity')}><option value="">All severities</option>{SEVERITIES.map(severity => <option key={severity}>{severity}</option>)}</select></label>
+            </div>
+            <p className="subtle count" role="status">{shown.length} of {tickets.length} tickets</p>
+          </div>
+          {shown.length ? shown.map(ticket => <Ticket key={ticket.id} ticket={ticket} onAdvance={advance} />) : <p className="surface">No tickets match these filters.</p>}
+        </section>
+      </div>
+    </main>
+  </>
+}
+createRoot(document.getElementById('root')).render(<App />)

@@ -1,0 +1,79 @@
+export const AREAS = ['Production', 'Inventory', 'Quality', 'Dispatch', 'Reporting']
+export const SEVERITIES = ['Low', 'Medium', 'High', 'Critical']
+export const FLOW = {
+  'New': ['Investigating'],
+  'Investigating': ['Resolved'],
+  'Resolved': ['Investigating'],
+}
+export const STATES = Object.keys(FLOW)
+export const STORAGE_KEY = 'textile-erp-support-v1'
+
+export function createTicket(fields, { id, at }) {
+  const title = String(fields.title ?? '').trim()
+  const details = String(fields.details ?? '').trim()
+  if (title.length < 5 || title.length > 80) throw new Error('Enter a title between 5 and 80 characters.')
+  if (details.length < 10 || details.length > 500) throw new Error('Enter details between 10 and 500 characters.')
+  if (!AREAS.includes(fields.area) || !SEVERITIES.includes(fields.severity)) throw new Error('Choose a valid area and severity.')
+  return { id, title, details, area: fields.area, severity: fields.severity, status: 'New', history: [{ at, action: 'Ticket created' }] }
+}
+
+export function transitionTicket(ticket, next, note, at) {
+  if (!FLOW[ticket.status]?.includes(next)) throw new Error('That status change is not allowed.')
+  const reason = String(note ?? '').trim()
+  if (next === 'Resolved' && reason.length < 5) throw new Error('Add a resolution note of at least 5 characters.')
+  if (reason.length > 240) throw new Error('Keep the note within 240 characters.')
+  return {
+    ...ticket,
+    status: next,
+    history: [...ticket.history, { at, action: `${ticket.status} → ${next}`, note: reason }],
+  }
+}
+
+export function filterTickets(tickets, { query = '', status = '', severity = '' } = {}) {
+  const keyword = query.trim().toLowerCase()
+  return tickets.filter(ticket =>
+    (!keyword || [ticket.id, ticket.title, ticket.details, ticket.area].some(value => value.toLowerCase().includes(keyword))) &&
+    (!status || ticket.status === status) &&
+    (!severity || ticket.severity === severity))
+}
+
+export function summarize(tickets) {
+  return {
+    open: tickets.filter(ticket => ticket.status !== 'Resolved').length,
+    critical: tickets.filter(ticket => ticket.status !== 'Resolved' && ticket.severity === 'Critical').length,
+    resolved: tickets.filter(ticket => ticket.status === 'Resolved').length,
+  }
+}
+
+function valid(ticket) {
+  return ticket && [ticket.id, ticket.title, ticket.details].every(value => typeof value === 'string') &&
+    AREAS.includes(ticket.area) && SEVERITIES.includes(ticket.severity) && STATES.includes(ticket.status) &&
+    Array.isArray(ticket.history) && ticket.history.length > 0 &&
+    ticket.history.every(entry => entry && typeof entry.action === 'string' &&
+      typeof entry.at === 'string' && Number.isFinite(Date.parse(entry.at)) &&
+      (entry.note === undefined || typeof entry.note === 'string'))
+}
+
+export function loadTickets(storage, fallback) {
+  try {
+    const raw = storage.getItem(STORAGE_KEY)
+    if (raw === null) return fallback
+    const tickets = JSON.parse(raw)
+    return Array.isArray(tickets) && tickets.every(valid) ? tickets : fallback
+  } catch {
+    return fallback
+  }
+}
+
+const sample = (id, title, details, area, severity, at) => createTicket({ title, details, area, severity }, { id, at })
+export const seedTickets = [
+  sample('TX-104', 'Finished roll label not printing', 'Dispatch workstation shows an empty label preview after a lot is selected.', 'Dispatch', 'Critical', '2026-12-12T10:10:00Z'),
+  transitionTicket(
+    sample('TX-103', 'Yarn stock differs across screens', 'The daily inventory report shows more cones than the warehouse summary for sample lot Y-218.', 'Inventory', 'High', '2026-12-12T08:25:00Z'),
+    'Investigating', 'Comparing report filters and transaction timestamps.', '2026-12-12T09:40:00Z'),
+  transitionTicket(
+    transitionTicket(
+      sample('TX-102', 'Quality report missing shift filter', 'The morning shift does not appear in the report filter at the sample facility.', 'Reporting', 'Medium', '2026-12-11T11:30:00Z'),
+      'Investigating', '', '2026-12-11T12:00:00Z'),
+    'Resolved', 'Updated the saved filter to include all active shifts.', '2026-12-11T14:15:00Z'),
+]
