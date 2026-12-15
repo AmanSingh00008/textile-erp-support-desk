@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, transitionTicket, filterTickets, summarize, loadTickets, seedTickets } from './tickets.js'
+import { AREAS, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, summarize, loadTickets, seedTickets } from './tickets.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
-const defaults = { query: '', status: '', severity: '', area: '' }
+const defaults = { query: '', status: '', severity: '', area: '', sort: 'newest' }
 function Status({ message }) {
   return <div className="feedback" role="status">{message}</div>
 }
@@ -77,7 +77,8 @@ function App() {
     setFeedback(`${updated.id} is now ${updated.status.toLowerCase()}.`)
   }
   const kpis = summarize(tickets)
-  const shown = filterTickets(tickets, filters)
+  const filtered = filterTickets(tickets, filters)
+  const shown = filters.sort === 'priority' ? prioritizeTickets(filtered) : filtered
   const update = (setter, name) => event => setter(current => ({ ...current, [name]: event.target.value }))
   return <>
     <header><div className="shell masthead"><p className="eyebrow">Plant operations / service desk</p><h1>Textile ERP Support Desk</h1><p>Log production, stock and dispatch issues. Track how each incident gets resolved.</p><span className="demo">Portfolio demo · synthetic data only</span></div></header>
@@ -111,6 +112,7 @@ function App() {
               <label>Status<select value={filters.status} onChange={update(setFilters, 'status')}><option value="">All statuses</option>{STATES.map(status => <option key={status}>{status}</option>)}</select></label>
               <label>Severity<select value={filters.severity} onChange={update(setFilters, 'severity')}><option value="">All severities</option>{SEVERITIES.map(severity => <option key={severity}>{severity}</option>)}</select></label>
             </div>
+            <label>Sort queue<select value={filters.sort} onChange={update(setFilters, 'sort')}><option value="newest">Newest first</option><option value="priority">Open and highest severity first</option></select></label>
             <p className="subtle count" role="status">{shown.length} of {tickets.length} tickets</p>
           </div>
           {shown.length ? shown.map(ticket => <Ticket key={ticket.id} ticket={ticket} onAdvance={advance} />) : <p className="surface">No tickets match these filters.</p>}

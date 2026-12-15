@@ -40,6 +40,13 @@ export function filterTickets(tickets, { query = '', status = '', severity = '',
     (!area || ticket.area === area))
 }
 
+export function prioritizeTickets(tickets) {
+  return [...tickets].sort((a, b) =>
+    Number(a.status === 'Resolved') - Number(b.status === 'Resolved') ||
+    SEVERITIES.indexOf(b.severity) - SEVERITIES.indexOf(a.severity) ||
+    Date.parse(b.history[0].at) - Date.parse(a.history[0].at))
+}
+
 export function summarize(tickets) {
   return {
     open: tickets.filter(ticket => ticket.status !== 'Resolved').length,

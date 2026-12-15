@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, loadTickets, summarize, seedTickets } from './tickets.js'
+import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -64,4 +64,12 @@ test('waiting records a request and must resume before resolution', () => {
 test('plant area filter combines with severity', () => {
   assert.deepEqual(filterTickets(seedTickets, { area: 'Dispatch', severity: 'Critical' }).map(t => t.id), ['TX-104'])
   assert.deepEqual(filterTickets(seedTickets, { area: 'Inventory', severity: 'Critical' }), [])
+})
+
+test('priority sort places open critical above low and resolved, without mutation', () => {
+  const low = { ...fresh(), id: 'TX-LOW', severity: 'Low' }
+  const resolved = { ...fresh(), status: 'Resolved', id: 'TX-DONE' }
+  const queue = [resolved, low, fresh()]
+  assert.deepEqual(prioritizeTickets(queue).map(t => t.id), ['TX-ABC', 'TX-LOW', 'TX-DONE'])
+  assert.equal(queue[0], resolved)
 })
