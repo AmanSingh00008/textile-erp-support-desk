@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, oldestFirst, isStale, summarize, openByArea, loadTickets, seedTickets } from './tickets.js'
-import { downloadText, queueCsv } from './exports.js'
+import { downloadText, queueCsv, makeBackup } from './exports.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
@@ -136,6 +136,9 @@ function App() {
           </form>
         </section>
         <section aria-labelledby="queue-title" className="queue">
+          <div className="surface backup"><h2>Local backups</h2><p className="subtle">Fictional ticket data only. No files leave this browser.</p>
+            <button type="button" className="secondary" onClick={() => downloadText('erp-ticket-backup.json', makeBackup(tickets), 'application/json')}>Download all tickets (JSON)</button>
+          </div>
           <details className="surface workload"><summary>Open tickets by plant area</summary>
             <ul>{Object.entries(openByArea(tickets)).map(([area, count]) => <li key={area}><button type="button" className="secondary" onClick={() => setFilters({...defaults, area, openOnly:true})}>{area}: {count}</button></li>)}</ul>
           </details>

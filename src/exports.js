@@ -8,6 +8,10 @@ export function queueCsv(tickets) {
   const rows = tickets.map(ticket => [ticket.id,ticket.title,ticket.area,ticket.severity,ticket.status,ticket.team,ticket.history[0].at,ticket.history.at(-1).at])
   return [heading,...rows].map(row => row.map(cell).join(',')).join('\r\n') + '\r\n'
 }
+export function makeBackup(tickets) {
+  return JSON.stringify({ format: 'textile-erp-tickets', version: 1, tickets }, null, 2)
+}
+
 export function downloadText(name, content, mime) {
   const url = URL.createObjectURL(new Blob([content],{type:mime}))
   const link = document.createElement('a')
