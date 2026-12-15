@@ -50,13 +50,14 @@ export function assignTicket(ticket, team, at) {
   return { ...ticket, team, history: [...ticket.history, { at, action: 'Assignment changed', note: team || 'Unassigned' }] }
 }
 
-export function filterTickets(tickets, { query = '', status = '', severity = '', area = '' } = {}) {
+export function filterTickets(tickets, { query = '', status = '', severity = '', area = '', team = '' } = {}) {
   const keyword = query.trim().toLowerCase()
   return tickets.filter(ticket =>
     (!keyword || [ticket.id, ticket.title, ticket.details, ticket.area].some(value => value.toLowerCase().includes(keyword))) &&
     (!status || ticket.status === status) &&
     (!severity || ticket.severity === severity) &&
-    (!area || ticket.area === area))
+    (!area || ticket.area === area) &&
+    (!team || team === (ticket.team || 'Unassigned')))
 }
 
 export function prioritizeTickets(tickets) {

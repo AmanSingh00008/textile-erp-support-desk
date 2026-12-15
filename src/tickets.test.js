@@ -112,3 +112,9 @@ test('team assignment validates and can return to unassigned', () => {
  assert.throws(() => assignTicket(t,'Unknown',time))
  assert.equal(assignTicket(owned,'',time).history.at(-1).note,'Unassigned')
 })
+
+test('team filtering handles old unassigned tickets', () => {
+ const old=fresh(), owned=assignTicket({...old,id:'TX-TEAM'},'Service Desk',time)
+ assert.deepEqual(filterTickets([old,owned],{team:'Unassigned'}),[old])
+ assert.deepEqual(filterTickets([old,owned],{team:'Service Desk'}),[owned])
+})

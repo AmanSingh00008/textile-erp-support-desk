@@ -4,7 +4,7 @@ import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, crea
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
-const defaults = { query: '', status: '', severity: '', area: '', sort: 'newest' }
+const defaults = { query: '', status: '', severity: '', area: '', team: '', sort: 'newest' }
 function Status({ message }) {
   return <div className="feedback" role="status">{message}</div>
 }
@@ -134,6 +134,7 @@ function App() {
             <div className="controls">
               <label>Search<input type="search" value={filters.query} onChange={update(setFilters, 'query')} placeholder="ID, title or area" /></label>
               <label>Plant area<select value={filters.area} onChange={update(setFilters, 'area')}><option value="">All areas</option>{AREAS.map(area => <option key={area}>{area}</option>)}</select></label>
+              <label>Support team<select value={filters.team} onChange={update(setFilters, 'team')}><option value="">All teams</option><option>Unassigned</option>{TEAMS.map(team => <option key={team}>{team}</option>)}</select></label>
               <label>Status<select value={filters.status} onChange={update(setFilters, 'status')}><option value="">All statuses</option>{STATES.map(status => <option key={status}>{status}</option>)}</select></label>
               <label>Severity<select value={filters.severity} onChange={update(setFilters, 'severity')}><option value="">All severities</option>{SEVERITIES.map(severity => <option key={severity}>{severity}</option>)}</select></label>
             </div>
