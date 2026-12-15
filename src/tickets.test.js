@@ -158,3 +158,8 @@ test('workload counts waiting tickets and excludes resolved tickets', () => {
  assert.equal(counts.Reporting,0)
  assert.deepEqual(Object.keys(counts),['Production','Inventory','Quality','Dispatch','Reporting'])
 })
+
+test('a damaged ticket does not discard other saved records', () => {
+ const t=fresh()
+ assert.deepEqual(loadTickets({getItem:()=>JSON.stringify([t,{id:'incomplete'}])},seedTickets),[t])
+})
