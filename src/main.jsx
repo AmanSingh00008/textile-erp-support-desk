@@ -81,6 +81,7 @@ function App() {
   const [error, setError] = useState('')
   const [importError, setImportError] = useState('')
   const [incoming, setIncoming] = useState(null)
+  const [readingBackup, setReadingBackup] = useState(false)
   const [storageError, setStorageError] = useState(false)
   useEffect(() => {
     try {
@@ -116,10 +117,12 @@ function App() {
     setIncoming(null)
     setImportError('')
     if (!file) return
+    setReadingBackup(true)
     try {
       if (file.size > 1_000_000) throw new Error('Backup is too large (1 MB limit).')
       setIncoming(parseBackup(await file.text()))
     } catch (problem) { setImportError(problem.message) }
+    finally { setReadingBackup(false) }
   }
   const additions = incoming ? missingTickets(tickets,incoming).length : 0
   const kpis = summarize(tickets)
@@ -153,7 +156,8 @@ function App() {
         <section aria-labelledby="queue-title" className="queue">
           <div className="surface backup"><h2>Local backups</h2><p className="subtle">Fictional ticket data only. No files leave this browser.</p>
             <button type="button" className="secondary" onClick={() => downloadText('erp-ticket-backup.json', makeBackup(tickets), 'application/json')}>Download all tickets (JSON)</button>
-            <label>Preview a JSON backup<input type="file" accept=".json,application/json" disabled={incoming !== null} onChange={readBackup} /></label>
+            <label>Preview a JSON backup<input type="file" accept=".json,application/json" disabled={readingBackup || incoming !== null} onChange={readBackup} /></label>
+            {readingBackup && <p role="status">Reading backup…</p>}
             {importError && <p role="alert" className="error">{importError}</p>}
             {incoming && <div><p role="status">{additions} new tickets; {incoming.length - additions} existing tickets will be skipped.</p>
               <button type="button" disabled={!additions} onClick={() => {
