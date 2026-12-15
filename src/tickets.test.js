@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, rerouteTicket, assignTicket, mostRecentlyUpdated, oldestFirst, isStale, openByArea } from './tickets.js'
+import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -136,7 +136,7 @@ test('recent activity sorts by the latest history entry', () => {
 
 test('oldest-first compares creation, not last activity', () => {
  const list=[...seedTickets]
- assert.equal(oldestFirst(list)[0].id,'TX-102')
+ assert.equal(sortByCreated(list,true)[0].id,'TX-102')
  assert.equal(list[0].id,'TX-104')
 })
 
@@ -162,4 +162,9 @@ test('workload counts waiting tickets and excludes resolved tickets', () => {
 test('a damaged ticket does not discard other saved records', () => {
  const t=fresh()
  assert.deepEqual(loadTickets({getItem:()=>JSON.stringify([t,{id:'incomplete'}])},seedTickets),[t])
+})
+
+test('newest-first includes imported tickets in creation order', () => {
+ const restored = {...fresh(),id:'TX-NEWER'}
+ assert.equal(sortByCreated([...seedTickets,restored])[0].id,'TX-NEWER')
 })
