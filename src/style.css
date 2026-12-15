@@ -50,6 +50,7 @@ summary{cursor:pointer;min-height:32px;font-weight:650;width:fit-content}
 
 button.secondary{margin-top:.6rem;background:white;color:var(--ink);border:1px solid var(--line)}
 .toggle{display:flex;align-items:center;gap:.5rem;margin:.65rem 0}
+.stale{color:#894600;font-size:.84rem;font-weight:650}
 .ticket-dates{font-size:.82rem;line-height:1.5}
 .toggle input{width:auto;margin:0}
 

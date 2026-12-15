@@ -76,6 +76,10 @@ export function oldestFirst(tickets) {
   return [...tickets].sort((a, b) => Date.parse(a.history[0].at) - Date.parse(b.history[0].at))
 }
 
+export function isStale(ticket, now = Date.now()) {
+  return ticket.status !== 'Resolved' && now - Date.parse(ticket.history.at(-1).at) >= 24 * 60 * 60 * 1000
+}
+
 export function summarize(tickets) {
   return {
     open: tickets.filter(ticket => ticket.status !== 'Resolved').length,
