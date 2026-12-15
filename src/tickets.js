@@ -98,7 +98,7 @@ export function openByArea(tickets) {
   return counts
 }
 
-function valid(ticket) {
+export function isValidTicket(ticket) {
   return ticket && [ticket.id, ticket.title, ticket.details].every(value => typeof value === 'string') &&
     (ticket.team === undefined || ticket.team === '' || TEAMS.includes(ticket.team)) &&
     AREAS.includes(ticket.area) && SEVERITIES.includes(ticket.severity) && STATES.includes(ticket.status) &&
@@ -113,7 +113,7 @@ export function loadTickets(storage, fallback) {
     const raw = storage.getItem(STORAGE_KEY)
     if (raw === null) return fallback
     const tickets = JSON.parse(raw)
-    if (!Array.isArray(tickets) || !tickets.every(valid)) return fallback
+    if (!Array.isArray(tickets) || !tickets.every(isValidTicket)) return fallback
     const seen = new Set()
     return tickets.filter(ticket => {
       if (seen.has(ticket.id)) return false

@@ -1,3 +1,5 @@
+import { isValidTicket } from './tickets.js'
+
 const cell = value => {
   const raw = String(value ?? '')
   const safe = /^\s*[=+@-]|^[\t\r\n]/.test(raw) ? "'" + raw : raw
@@ -10,6 +12,19 @@ export function queueCsv(tickets) {
 }
 export function makeBackup(tickets) {
   return JSON.stringify({ format: 'textile-erp-tickets', version: 1, tickets }, null, 2)
+}
+
+export function parseBackup(raw) {
+  if (raw.length > 1_000_000) throw new Error('Backup is too large (1 MB limit).')
+  let parsed
+  try { parsed = JSON.parse(raw) } catch { throw new Error('This file is not valid JSON.') }
+  if (parsed?.format !== 'textile-erp-tickets' || parsed.version !== 1 || !Array.isArray(parsed.tickets)) {
+    throw new Error('Choose a supported Textile ERP backup.')
+  }
+  if (!parsed.tickets.every(isValidTicket) || new Set(parsed.tickets.map(ticket => ticket.id)).size !== parsed.tickets.length) {
+    throw new Error('Backup contains invalid or duplicate tickets.')
+  }
+  return parsed.tickets
 }
 
 export function downloadText(name, content, mime) {

@@ -1,9 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { queueCsv, makeBackup } from './exports.js'
+import { queueCsv, makeBackup, parseBackup } from './exports.js'
 import { seedTickets } from './tickets.js'
 test('backup carries the version and all ticket records', () => {
  assert.deepEqual(JSON.parse(makeBackup(seedTickets)),{format:'textile-erp-tickets',version:1,tickets:seedTickets})
+})
+test('restore validator rejects unsupported, corrupt and duplicate backups', () => {
+ assert.deepEqual(parseBackup(makeBackup(seedTickets)),seedTickets)
+ assert.throws(()=>parseBackup('{'),/valid JSON/)
+ assert.throws(()=>parseBackup('{"version":2}'),/supported/)
+ assert.throws(()=>parseBackup(makeBackup([seedTickets[0],seedTickets[0]])),/duplicate/)
+ assert.throws(()=>parseBackup(makeBackup([{id:'bad'}])),/invalid/)
+ assert.throws(()=>parseBackup('x'.repeat(1_000_001)),/too large/)
 })
 test('CSV escapes commas and quotes and neutralizes formula-like cells', () => {
  const csv=queueCsv([{...seedTickets[0],title:'=SUM(1, "2")'}])
