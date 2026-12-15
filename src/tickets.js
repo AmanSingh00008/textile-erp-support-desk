@@ -2,7 +2,8 @@ export const AREAS = ['Production', 'Inventory', 'Quality', 'Dispatch', 'Reporti
 export const SEVERITIES = ['Low', 'Medium', 'High', 'Critical']
 export const FLOW = {
   'New': ['Investigating'],
-  'Investigating': ['Resolved'],
+  'Investigating': ['Resolved', 'Waiting for operator'],
+  'Waiting for operator': ['Investigating'],
   'Resolved': ['Investigating'],
 }
 export const STATES = Object.keys(FLOW)
@@ -20,6 +21,7 @@ export function createTicket(fields, { id, at }) {
 export function transitionTicket(ticket, next, note, at) {
   if (!FLOW[ticket.status]?.includes(next)) throw new Error('That status change is not allowed.')
   const reason = String(note ?? '').trim()
+  if (next === 'Waiting for operator' && reason.length < 5) throw new Error('Explain what information is needed from the operator.')
   if (next === 'Resolved' && reason.length < 5) throw new Error('Add a resolution note of at least 5 characters.')
   if (reason.length > 240) throw new Error('Keep the note within 240 characters.')
   return {

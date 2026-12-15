@@ -25,4 +25,4 @@ The UI uses React state and native form controls; `src/tickets.js` owns the stat
 
 ## Practice challenge
 
-Add a “Waiting for operator” status. Decide which transitions should be allowed, write a test that blocks resolving directly from that status, then expose it in the status filter and check that it still counts as open.
+Try pausing an investigation with **Waiting for operator**. Record what information is needed, then resume the investigation before resolving it. As an extension, add an optional reason category and test that older tickets still load.

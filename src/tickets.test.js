@@ -51,3 +51,12 @@ test('storage reload handles valid payloads, corruption and denied access', () =
   assert.equal(loadTickets({ getItem() { throw Error('denied') } }, seedTickets), seedTickets)
   assert.deepEqual(loadTickets({ getItem: () => '[]' }, seedTickets), [])
 })
+
+test('waiting records a request and must resume before resolution', () => {
+  const active = transitionTicket(fresh(), 'Investigating', '', time)
+  assert.throws(() => transitionTicket(active, 'Waiting for operator', '', time), /information/)
+  const waiting = transitionTicket(active, 'Waiting for operator', 'Need the lot ID', time)
+  assert.equal(waiting.history.at(-1).note, 'Need the lot ID')
+  assert.throws(() => transitionTicket(waiting, 'Resolved', 'Fixed it', time), /not allowed/)
+  assert.equal(transitionTicket(waiting, 'Investigating', 'Lot received', time).status, 'Investigating')
+})

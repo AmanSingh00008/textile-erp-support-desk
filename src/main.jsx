@@ -11,11 +11,15 @@ function Status({ message }) {
 function Ticket({ ticket, onAdvance }) {
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
-  const next = FLOW[ticket.status][0]
+  const [choice, setChoice] = useState('')
+  const options = FLOW[ticket.status]
+  const next = options.includes(choice) ? choice : options[0]
+  const noteRequired = next === 'Resolved' || next === 'Waiting for operator'
   function submit(event) {
     event.preventDefault()
     try {
       onAdvance(transitionTicket(ticket, next, note, new Date().toISOString()))
+      setChoice('')
       setNote('')
       setError('')
     } catch (problem) {
@@ -29,10 +33,11 @@ function Ticket({ ticket, onAdvance }) {
     <p className="state">Status: <strong>{ticket.status}</strong></p>
     <details><summary>History ({ticket.history.length})</summary><ol className="history">{ticket.history.map((entry, index) => <li key={index}><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
     <form className="transition" onSubmit={submit}>
-      <label> {next === 'Resolved' ? 'Resolution note (required)' : 'Progress note (optional)'}
-        <input value={note} onChange={event => setNote(event.target.value)} maxLength={240} required={next === 'Resolved'} />
+      {options.length > 1 && <label>Next status<select value={next} onChange={event => setChoice(event.target.value)}>{options.map(status => <option key={status}>{status}</option>)}</select></label>}
+      <label> {next === 'Resolved' ? 'Resolution note (required)' : noteRequired ? 'Information needed (required)' : 'Progress note (optional)'}
+        <input value={note} onChange={event => setNote(event.target.value)} maxLength={240} required={noteRequired} />
       </label>
-      <button type="submit">{ticket.status === 'Resolved' ? 'Reopen ticket' : next === 'Resolved' ? 'Resolve ticket' : 'Start investigation'}</button>
+      <button type="submit">{ticket.status === 'Resolved' ? 'Reopen ticket' : next === 'Resolved' ? 'Resolve ticket' : next === 'Waiting for operator' ? 'Wait for operator' : ticket.status === 'Waiting for operator' ? 'Resume investigation' : 'Start investigation'}</button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   </article>
