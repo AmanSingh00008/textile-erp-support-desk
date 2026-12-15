@@ -72,6 +72,10 @@ export function mostRecentlyUpdated(tickets) {
   return [...tickets].sort((a, b) => Date.parse(b.history.at(-1).at) - Date.parse(a.history.at(-1).at))
 }
 
+export function oldestFirst(tickets) {
+  return [...tickets].sort((a, b) => Date.parse(a.history[0].at) - Date.parse(b.history[0].at))
+}
+
 export function summarize(tickets) {
   return {
     open: tickets.filter(ticket => ticket.status !== 'Resolved').length,

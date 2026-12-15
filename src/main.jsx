@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, summarize, loadTickets, seedTickets } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, oldestFirst, summarize, loadTickets, seedTickets } from './tickets.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
@@ -102,7 +102,7 @@ function App() {
   }
   const kpis = summarize(tickets)
   const filtered = filterTickets(tickets, filters)
-  const shown = filters.sort === 'priority' ? prioritizeTickets(filtered) : filters.sort === 'recent' ? mostRecentlyUpdated(filtered) : filtered
+  const shown = filters.sort === 'priority' ? prioritizeTickets(filtered) : filters.sort === 'recent' ? mostRecentlyUpdated(filtered) : filters.sort === 'oldest' ? oldestFirst(filtered) : filtered
   const update = (setter, name) => event => setter(current => ({ ...current, [name]: event.target.value }))
   return <>
     <header><div className="shell masthead"><p className="eyebrow">Plant operations / service desk</p><h1>Textile ERP Support Desk</h1><p>Log production, stock and dispatch issues. Track how each incident gets resolved.</p><span className="demo">Portfolio demo · synthetic data only</span></div></header>
@@ -139,7 +139,7 @@ function App() {
               <label>Severity<select value={filters.severity} onChange={update(setFilters, 'severity')}><option value="">All severities</option>{SEVERITIES.map(severity => <option key={severity}>{severity}</option>)}</select></label>
             </div>
             <label className="toggle"><input type="checkbox" checked={filters.openOnly} onChange={event => setFilters(current => ({...current, openOnly: event.target.checked, status: event.target.checked && current.status === 'Resolved' ? '' : current.status}))} /> Open tickets only</label>
-            <label>Sort queue<select value={filters.sort} onChange={update(setFilters, 'sort')}><option value="newest">Newest first</option><option value="recent">Recently updated</option><option value="priority">Open and highest severity first</option></select></label>
+            <label>Sort queue<select value={filters.sort} onChange={update(setFilters, 'sort')}><option value="newest">Newest first</option><option value="oldest">Oldest created first</option><option value="recent">Recently updated</option><option value="priority">Open and highest severity first</option></select></label>
             {Object.keys(defaults).some(key => filters[key] !== defaults[key]) && <button type="button" className="secondary" onClick={() => setFilters(defaults)}>Clear queue controls</button>}
             <p className="subtle count" role="status">{shown.length} of {tickets.length} tickets</p>
           </div>
