@@ -4,7 +4,7 @@ import { AREAS, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, transitionT
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
-const defaults = { query: '', status: '', severity: '' }
+const defaults = { query: '', status: '', severity: '', area: '' }
 function Status({ message }) {
   return <div className="feedback" role="status">{message}</div>
 }
@@ -107,6 +107,7 @@ function App() {
             <h2 id="queue-title">Incident queue</h2>
             <div className="controls">
               <label>Search<input type="search" value={filters.query} onChange={update(setFilters, 'query')} placeholder="ID, title or area" /></label>
+              <label>Plant area<select value={filters.area} onChange={update(setFilters, 'area')}><option value="">All areas</option>{AREAS.map(area => <option key={area}>{area}</option>)}</select></label>
               <label>Status<select value={filters.status} onChange={update(setFilters, 'status')}><option value="">All statuses</option>{STATES.map(status => <option key={status}>{status}</option>)}</select></label>
               <label>Severity<select value={filters.severity} onChange={update(setFilters, 'severity')}><option value="">All severities</option>{SEVERITIES.map(severity => <option key={severity}>{severity}</option>)}</select></label>
             </div>

@@ -60,3 +60,8 @@ test('waiting records a request and must resume before resolution', () => {
   assert.throws(() => transitionTicket(waiting, 'Resolved', 'Fixed it', time), /not allowed/)
   assert.equal(transitionTicket(waiting, 'Investigating', 'Lot received', time).status, 'Investigating')
 })
+
+test('plant area filter combines with severity', () => {
+  assert.deepEqual(filterTickets(seedTickets, { area: 'Dispatch', severity: 'Critical' }).map(t => t.id), ['TX-104'])
+  assert.deepEqual(filterTickets(seedTickets, { area: 'Inventory', severity: 'Critical' }), [])
+})

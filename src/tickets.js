@@ -31,12 +31,13 @@ export function transitionTicket(ticket, next, note, at) {
   }
 }
 
-export function filterTickets(tickets, { query = '', status = '', severity = '' } = {}) {
+export function filterTickets(tickets, { query = '', status = '', severity = '', area = '' } = {}) {
   const keyword = query.trim().toLowerCase()
   return tickets.filter(ticket =>
     (!keyword || [ticket.id, ticket.title, ticket.details, ticket.area].some(value => value.toLowerCase().includes(keyword))) &&
     (!status || ticket.status === status) &&
-    (!severity || ticket.severity === severity))
+    (!severity || ticket.severity === severity) &&
+    (!area || ticket.area === area))
 }
 
 export function summarize(tickets) {
