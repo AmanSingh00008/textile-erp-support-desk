@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, summarize, loadTickets, seedTickets } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, summarize, loadTickets, seedTickets } from './tickets.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
@@ -32,6 +32,10 @@ function Ticket({ ticket, onAdvance }) {
     <p>{ticket.details}</p>
     <p className="state">Status: <strong>{ticket.status}</strong></p>
     <details><summary>History ({ticket.history.length})</summary><ol className="history">{ticket.history.map((entry, index) => <li key={index}><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
+    <label>Assigned team<select value={ticket.team ?? ''} onChange={event => {
+      const updated = assignTicket(ticket, event.target.value, new Date().toISOString())
+      if (updated !== ticket) onAdvance(updated, 'Assignment updated')
+    }}><option value="">Unassigned</option>{TEAMS.map(team => <option key={team}>{team}</option>)}</select></label>
     <details><summary>Update routing</summary>
       <form className="transition" onSubmit={event => {
         event.preventDefault()

@@ -1,4 +1,5 @@
 export const AREAS = ['Production', 'Inventory', 'Quality', 'Dispatch', 'Reporting']
+export const TEAMS = ['Service Desk', 'Application Support', 'Reporting']
 export const SEVERITIES = ['Low', 'Medium', 'High', 'Critical']
 export const FLOW = {
   'New': ['Investigating'],
@@ -43,6 +44,12 @@ export function rerouteTicket(ticket, area, severity, at) {
   return { ...ticket, area, severity, history: [...ticket.history, { at, action: 'Routing updated', note: `${ticket.area} / ${ticket.severity} → ${area} / ${severity}` }] }
 }
 
+export function assignTicket(ticket, team, at) {
+  if (team !== '' && !TEAMS.includes(team)) throw new Error('Choose a valid support team.')
+  if ((ticket.team ?? '') === team) return ticket
+  return { ...ticket, team, history: [...ticket.history, { at, action: 'Assignment changed', note: team || 'Unassigned' }] }
+}
+
 export function filterTickets(tickets, { query = '', status = '', severity = '', area = '' } = {}) {
   const keyword = query.trim().toLowerCase()
   return tickets.filter(ticket =>
@@ -70,6 +77,7 @@ export function summarize(tickets) {
 
 function valid(ticket) {
   return ticket && [ticket.id, ticket.title, ticket.details].every(value => typeof value === 'string') &&
+    (ticket.team === undefined || ticket.team === '' || TEAMS.includes(ticket.team)) &&
     AREAS.includes(ticket.area) && SEVERITIES.includes(ticket.severity) && STATES.includes(ticket.status) &&
     Array.isArray(ticket.history) && ticket.history.length > 0 &&
     ticket.history.every(entry => entry && typeof entry.action === 'string' &&

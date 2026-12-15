@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, rerouteTicket } from './tickets.js'
+import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, rerouteTicket, assignTicket } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -103,4 +103,12 @@ test('routing validates choices and records changes without duplicating no-ops',
  const updated=rerouteTicket(t,'Quality','High',time)
  assert.equal(updated.area,'Quality')
  assert.match(updated.history.at(-1).note,/Dispatch.*Quality/)
+})
+
+test('team assignment validates and can return to unassigned', () => {
+ const t=fresh()
+ const owned=assignTicket(t,'Service Desk',time)
+ assert.equal(owned.team,'Service Desk')
+ assert.throws(() => assignTicket(t,'Unknown',time))
+ assert.equal(assignTicket(owned,'',time).history.at(-1).note,'Unassigned')
 })
