@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, rerouteTicket, assignTicket, mostRecentlyUpdated, oldestFirst, isStale } from './tickets.js'
+import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, rerouteTicket, assignTicket, mostRecentlyUpdated, oldestFirst, isStale, openByArea } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -150,4 +150,11 @@ test('stale status uses the latest update and ignores resolved tickets', () => {
 test('follow-up filter combines with area without counting resolved', () => {
  const now=Date.parse(time)+86400000
  assert.deepEqual(filterTickets([fresh(), {...fresh(),status:'Resolved'}],{staleOnly:true,now,area:'Dispatch'}),[fresh()])
+})
+
+test('workload counts waiting tickets and excludes resolved tickets', () => {
+ const counts=openByArea(seedTickets)
+ assert.equal(counts.Dispatch,1)
+ assert.equal(counts.Reporting,0)
+ assert.deepEqual(Object.keys(counts),['Production','Inventory','Quality','Dispatch','Reporting'])
 })

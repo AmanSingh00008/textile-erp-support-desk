@@ -90,6 +90,14 @@ export function summarize(tickets) {
   }
 }
 
+export function openByArea(tickets) {
+  const counts = Object.fromEntries(AREAS.map(area => [area, 0]))
+  for (const ticket of tickets) {
+    if (ticket.status !== 'Resolved' && AREAS.includes(ticket.area)) counts[ticket.area]++
+  }
+  return counts
+}
+
 function valid(ticket) {
   return ticket && [ticket.id, ticket.title, ticket.details].every(value => typeof value === 'string') &&
     (ticket.team === undefined || ticket.team === '' || TEAMS.includes(ticket.team)) &&
