@@ -27,6 +27,15 @@ export function parseBackup(raw) {
   return parsed.tickets
 }
 
+export function missingTickets(current, incoming) {
+  const seen = new Set(current.map(ticket => ticket.id))
+  return incoming.filter(ticket => {
+    if (seen.has(ticket.id)) return false
+    seen.add(ticket.id)
+    return true
+  })
+}
+
 export function downloadText(name, content, mime) {
   const url = URL.createObjectURL(new Blob([content],{type:mime}))
   const link = document.createElement('a')

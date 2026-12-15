@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, oldestFirst, isStale, summarize, openByArea, loadTickets, seedTickets } from './tickets.js'
-import { downloadText, queueCsv, makeBackup } from './exports.js'
+import { downloadText, queueCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
@@ -79,6 +79,8 @@ function App() {
   const [filters, setFilters] = useState(defaults)
   const [feedback, setFeedback] = useState('')
   const [error, setError] = useState('')
+  const [importError, setImportError] = useState('')
+  const [incoming, setIncoming] = useState(null)
   const [storageError, setStorageError] = useState(false)
   useEffect(() => {
     try {
@@ -107,6 +109,19 @@ function App() {
     setTickets(current => current.map(ticket => ticket.id === updated.id ? updated : ticket))
     setFeedback(message ? `${updated.id}: ${message}.` : `${updated.id} is now ${updated.status.toLowerCase()}.`)
   }
+  async function readBackup(event) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    input.value = ''
+    setIncoming(null)
+    setImportError('')
+    if (!file) return
+    try {
+      if (file.size > 1_000_000) throw new Error('Backup is too large (1 MB limit).')
+      setIncoming(parseBackup(await file.text()))
+    } catch (problem) { setImportError(problem.message) }
+  }
+  const additions = incoming ? missingTickets(tickets,incoming).length : 0
   const kpis = summarize(tickets)
   const filtered = filterTickets(tickets, filters)
   const shown = filters.sort === 'priority' ? prioritizeTickets(filtered) : filters.sort === 'recent' ? mostRecentlyUpdated(filtered) : filters.sort === 'oldest' ? oldestFirst(filtered) : filtered
@@ -138,6 +153,16 @@ function App() {
         <section aria-labelledby="queue-title" className="queue">
           <div className="surface backup"><h2>Local backups</h2><p className="subtle">Fictional ticket data only. No files leave this browser.</p>
             <button type="button" className="secondary" onClick={() => downloadText('erp-ticket-backup.json', makeBackup(tickets), 'application/json')}>Download all tickets (JSON)</button>
+            <label>Preview a JSON backup<input type="file" accept=".json,application/json" disabled={incoming !== null} onChange={readBackup} /></label>
+            {importError && <p role="alert" className="error">{importError}</p>}
+            {incoming && <div><p role="status">{additions} new tickets; {incoming.length - additions} existing tickets will be skipped.</p>
+              <button type="button" disabled={!additions} onClick={() => {
+                setTickets(current => [...current, ...missingTickets(current,incoming)])
+                setIncoming(null)
+                setFeedback(`Imported ${additions} new tickets.`)
+              }}>Import new tickets</button>
+              <button type="button" className="secondary" onClick={() => setIncoming(null)}>Cancel import</button>
+            </div>}
           </div>
           <details className="surface workload"><summary>Open tickets by plant area</summary>
             <ul>{Object.entries(openByArea(tickets)).map(([area, count]) => <li key={area}><button type="button" className="secondary" onClick={() => setFilters({...defaults, area, openOnly:true})}>{area}: {count}</button></li>)}</ul>
