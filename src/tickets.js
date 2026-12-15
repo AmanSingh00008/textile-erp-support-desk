@@ -70,7 +70,13 @@ export function loadTickets(storage, fallback) {
     const raw = storage.getItem(STORAGE_KEY)
     if (raw === null) return fallback
     const tickets = JSON.parse(raw)
-    return Array.isArray(tickets) && tickets.every(valid) ? tickets : fallback
+    if (!Array.isArray(tickets) || !tickets.every(valid)) return fallback
+    const seen = new Set()
+    return tickets.filter(ticket => {
+      if (seen.has(ticket.id)) return false
+      seen.add(ticket.id)
+      return true
+    })
   } catch {
     return fallback
   }

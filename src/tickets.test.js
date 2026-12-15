@@ -78,3 +78,11 @@ test('tickets waiting for an operator still count as open and critical', () => {
   const waiting = transitionTicket(transitionTicket(fresh(), 'Investigating', '', time), 'Waiting for operator', 'Need lot ID', time)
   assert.deepEqual(summarize([waiting]), { open: 1, critical: 1, waiting: 1, resolved: 0 })
 })
+
+test('reload keeps the first occurrence of a duplicate ticket ID', () => {
+  const original = fresh()
+  const duplicate = { ...original, title: 'Duplicate identifier' }
+  const other = { ...original, id: 'TX-OTHER' }
+  const store = { getItem: () => JSON.stringify([original, duplicate, other]) }
+  assert.deepEqual(loadTickets(store, seedTickets), [original, other])
+})
