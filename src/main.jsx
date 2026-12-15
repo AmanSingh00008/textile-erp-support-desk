@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, transitionTicket, filterTickets, prioritizeTickets, summarize, loadTickets, seedTickets } from './tickets.js'
+import { AREAS, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, summarize, loadTickets, seedTickets } from './tickets.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
@@ -32,6 +32,18 @@ function Ticket({ ticket, onAdvance }) {
     <p>{ticket.details}</p>
     <p className="state">Status: <strong>{ticket.status}</strong></p>
     <details><summary>History ({ticket.history.length})</summary><ol className="history">{ticket.history.map((entry, index) => <li key={index}><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
+    <details><summary>Update routing</summary>
+      <form className="transition" onSubmit={event => {
+        event.preventDefault()
+        const { routeArea, routeSeverity } = event.currentTarget.elements
+        const updated = rerouteTicket(ticket, routeArea.value, routeSeverity.value, new Date().toISOString())
+        if (updated !== ticket) onAdvance(updated, 'Routing updated')
+      }}>
+        <label>New area<select name="routeArea" defaultValue={ticket.area}>{AREAS.map(area => <option key={area}>{area}</option>)}</select></label>
+        <label>New severity<select name="routeSeverity" defaultValue={ticket.severity}>{SEVERITIES.map(level => <option key={level}>{level}</option>)}</select></label>
+        <button>Save routing</button>
+      </form>
+    </details>
     <details><summary>Add support note</summary>
       <form className="transition" onSubmit={event => {
         event.preventDefault()

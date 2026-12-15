@@ -37,6 +37,12 @@ export function appendTicketNote(ticket, note, at) {
   return { ...ticket, history: [...ticket.history, { at, action: 'Support note added', note: clean }] }
 }
 
+export function rerouteTicket(ticket, area, severity, at) {
+  if (!AREAS.includes(area) || !SEVERITIES.includes(severity)) throw new Error('Choose a valid area and severity.')
+  if (area === ticket.area && severity === ticket.severity) return ticket
+  return { ...ticket, area, severity, history: [...ticket.history, { at, action: 'Routing updated', note: `${ticket.area} / ${ticket.severity} → ${area} / ${severity}` }] }
+}
+
 export function filterTickets(tickets, { query = '', status = '', severity = '', area = '' } = {}) {
   const keyword = query.trim().toLowerCase()
   return tickets.filter(ticket =>

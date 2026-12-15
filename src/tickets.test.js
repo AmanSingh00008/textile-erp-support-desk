@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote } from './tickets.js'
+import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, rerouteTicket } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -94,4 +94,13 @@ test('a support note preserves status and is validated', () => {
  assert.equal(next.status,t.status)
  assert.equal(next.history.at(-1).note,'Check label queue')
  assert.equal(t.history.length,1)
+})
+
+test('routing validates choices and records changes without duplicating no-ops', () => {
+ const t=fresh()
+ assert.equal(rerouteTicket(t,t.area,t.severity,time),t)
+ assert.throws(() => rerouteTicket(t,'Other','Low',time))
+ const updated=rerouteTicket(t,'Quality','High',time)
+ assert.equal(updated.area,'Quality')
+ assert.match(updated.history.at(-1).note,/Dispatch.*Quality/)
 })
