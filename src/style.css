@@ -10,7 +10,7 @@ h1{margin:.4rem 0;font-size:clamp(2.1rem,6vw,4rem);line-height:1.05;letter-spaci
 header p:not(.eyebrow){color:#d9eeeb;max-width:48ch}
 .demo,.badge{display:inline-block;border-radius:100px;padding:.3rem .65rem;font-size:.78rem;font-weight:750;white-space:nowrap}
 .demo{background:#284754;color:#e4fff3;margin-top:.25rem}
-.kpis{margin:1.25rem 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.kpis{margin:1.25rem 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}
 .kpis div,.surface,.ticket{background:white;border:1px solid var(--line);border-radius:13px;padding:1.1rem}
 .kpis dt,.subtle,.mono,.history time{color:var(--muted)}
 .kpis dd{margin:.25rem 0 0;font-size:1.8rem;line-height:1;font-weight:800}

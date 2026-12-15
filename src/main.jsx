@@ -86,6 +86,7 @@ function App() {
       <dl className="kpis">
         <div><dt>Open tickets</dt><dd>{kpis.open}</dd></div>
         <div><dt>Critical open</dt><dd>{kpis.critical}</dd></div>
+        <div><dt>Waiting on operator</dt><dd>{kpis.waiting}</dd></div>
         <div><dt>Resolved</dt><dd>{kpis.resolved}</dd></div>
       </dl>
       {storageError && <p className="error" role="alert">Browser storage is unavailable. Changes will be lost on reload.</p>}

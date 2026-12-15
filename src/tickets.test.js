@@ -42,7 +42,7 @@ test('queue filters combine case-insensitive keyword, status and severity', () =
 })
 test('KPIs count critical only when open', () => {
   const criticalResolved = transitionTicket(transitionTicket(fresh(), 'Investigating', '', time), 'Resolved', 'Printer queue repaired.', time)
-  assert.deepEqual(summarize([...seedTickets, criticalResolved]), { open: 2, critical: 1, resolved: 2 })
+  assert.deepEqual(summarize([...seedTickets, criticalResolved]), { open: 2, critical: 1, waiting: 0, resolved: 2 })
 })
 test('storage reload handles valid payloads, corruption and denied access', () => {
   const stored = { getItem(key) { assert.equal(key, STORAGE_KEY); return JSON.stringify([fresh()]) } }
@@ -72,4 +72,9 @@ test('priority sort places open critical above low and resolved, without mutatio
   const queue = [resolved, low, fresh()]
   assert.deepEqual(prioritizeTickets(queue).map(t => t.id), ['TX-ABC', 'TX-LOW', 'TX-DONE'])
   assert.equal(queue[0], resolved)
+})
+
+test('tickets waiting for an operator still count as open and critical', () => {
+  const waiting = transitionTicket(transitionTicket(fresh(), 'Investigating', '', time), 'Waiting for operator', 'Need lot ID', time)
+  assert.deepEqual(summarize([waiting]), { open: 1, critical: 1, waiting: 1, resolved: 0 })
 })

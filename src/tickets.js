@@ -51,6 +51,7 @@ export function summarize(tickets) {
   return {
     open: tickets.filter(ticket => ticket.status !== 'Resolved').length,
     critical: tickets.filter(ticket => ticket.status !== 'Resolved' && ticket.severity === 'Critical').length,
+    waiting: tickets.filter(ticket => ticket.status === 'Waiting for operator').length,
     resolved: tickets.filter(ticket => ticket.status === 'Resolved').length,
   }
 }
