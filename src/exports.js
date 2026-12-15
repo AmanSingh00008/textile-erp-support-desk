@@ -1,0 +1,20 @@
+const cell = value => {
+  const raw = String(value ?? '')
+  const safe = /^\s*[=+@-]|^[\t\r\n]/.test(raw) ? "'" + raw : raw
+  return '"' + safe.replaceAll('"', '""') + '"'
+}
+export function queueCsv(tickets) {
+  const heading = ['Ticket', 'Title', 'Area', 'Severity', 'Status', 'Support team', 'Created', 'Updated']
+  const rows = tickets.map(ticket => [ticket.id,ticket.title,ticket.area,ticket.severity,ticket.status,ticket.team,ticket.history[0].at,ticket.history.at(-1).at])
+  return [heading,...rows].map(row => row.map(cell).join(',')).join('\r\n') + '\r\n'
+}
+export function downloadText(name, content, mime) {
+  const url = URL.createObjectURL(new Blob([content],{type:mime}))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  document.body.append(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

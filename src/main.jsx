@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, oldestFirst, isStale, summarize, openByArea, loadTickets, seedTickets } from './tickets.js'
+import { downloadText, queueCsv } from './exports.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
@@ -151,6 +152,7 @@ function App() {
             <label className="toggle"><input type="checkbox" checked={filters.staleOnly} onChange={event => setFilters(current => ({...current, staleOnly: event.target.checked, status: event.target.checked && current.status === 'Resolved' ? '' : current.status}))} /> Needs follow-up</label>
             <label>Sort queue<select value={filters.sort} onChange={update(setFilters, 'sort')}><option value="newest">Newest first</option><option value="oldest">Oldest created first</option><option value="recent">Recently updated</option><option value="priority">Open and highest severity first</option></select></label>
             {Object.keys(defaults).some(key => filters[key] !== defaults[key]) && <button type="button" className="secondary" onClick={() => setFilters(defaults)}>Clear queue controls</button>}
+            <button type="button" className="secondary" disabled={!shown.length} onClick={() => downloadText('erp-queue.csv', queueCsv(shown), 'text/csv;charset=utf-8')}>Download filtered CSV</button>
             <p className="subtle count" role="status">{shown.length} of {tickets.length} tickets</p>
           </div>
           {shown.length ? shown.map(ticket => <Ticket key={ticket.id} ticket={ticket} onAdvance={advance} />) : <p className="surface">{tickets.length ? 'No tickets match these filters.' : 'No tickets yet. Log a fictional issue to get started.'}</p>}
