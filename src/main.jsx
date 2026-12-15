@@ -132,7 +132,7 @@ function App() {
           <div className="surface filters">
             <h2 id="queue-title">Incident queue</h2>
             <div className="controls">
-              <label>Search<input type="search" value={filters.query} onChange={update(setFilters, 'query')} placeholder="ID, title or area" /></label>
+              <label>Search<input type="search" value={filters.query} onChange={update(setFilters, 'query')} placeholder="ID, words, area or team" /></label>
               <label>Plant area<select value={filters.area} onChange={update(setFilters, 'area')}><option value="">All areas</option>{AREAS.map(area => <option key={area}>{area}</option>)}</select></label>
               <label>Support team<select value={filters.team} onChange={update(setFilters, 'team')}><option value="">All teams</option><option>Unassigned</option>{TEAMS.map(team => <option key={team}>{team}</option>)}</select></label>
               <label>Status<select value={filters.status} onChange={update(setFilters, 'status')}><option value="">All statuses</option>{STATES.filter(status => !filters.openOnly || status !== 'Resolved').map(status => <option key={status}>{status}</option>)}</select></label>

@@ -123,3 +123,8 @@ test('open-only includes waiting but excludes resolved', () => {
  const sample={...fresh(),status:'Waiting for operator'}
  assert.deepEqual(filterTickets([sample,{...fresh(),status:'Resolved'}],{openOnly:true}),[sample])
 })
+
+test('search can match words across title and area', () => {
+ assert.deepEqual(filterTickets(seedTickets,{query:'PRINT  dispatch'}).map(t=>t.id),['TX-104'])
+ assert.deepEqual(filterTickets(seedTickets,{query:'print inventory'}),[])
+})

@@ -51,9 +51,9 @@ export function assignTicket(ticket, team, at) {
 }
 
 export function filterTickets(tickets, { query = '', status = '', severity = '', area = '', team = '', openOnly = false } = {}) {
-  const keyword = query.trim().toLowerCase()
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   return tickets.filter(ticket =>
-    (!keyword || [ticket.id, ticket.title, ticket.details, ticket.area].some(value => value.toLowerCase().includes(keyword))) &&
+    terms.every(term => [ticket.id, ticket.title, ticket.details, ticket.area, ticket.team ?? ''].some(value => value.toLowerCase().includes(term))) &&
     (!openOnly || ticket.status !== 'Resolved') &&
     (!status || ticket.status === status) &&
     (!severity || ticket.severity === severity) &&
