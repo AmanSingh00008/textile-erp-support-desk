@@ -23,6 +23,18 @@ npm run build
 
 The UI uses React state and native form controls; `src/tickets.js` owns the status rules, filtering, validation, KPIs, and safe storage reads. `src/tickets.test.js` covers those rules with Node's built-in test runner. Draft inputs and filters are not saved.
 
+## Triage and handover drill
+
+1. Log a fictional Dispatch issue, change its area or severity, and assign Application Support.
+2. Start investigating, add a support note without changing the status, and request information from the operator.
+3. In the queue, open the plant-area breakdown. Select an area, sort by priority, and check that a waiting ticket remains open. Try clearing the filters and switching the history to newest first.
+4. Download the filtered CSV for a shift handover. Download the JSON separately if you need a full backup: CSV deliberately omits ticket details and notes.
+5. Preview the JSON in a separate browser profile. Confirm that import adds missing IDs only and does not overwrite tickets with the same ID. Cancel if the preview differs from what you expected.
+6. Resume the investigation, resolve it with a note, and reload. Confirm the status, assignment and history remain available.
+
+All ticket records stay in the current browser unless someone downloads and shares a file.
+Use only synthetic data. The 24-hour follow-up flag is a demo rule, not a service-level guarantee.
+
 ## Practice challenge
 
 Try pausing an investigation with **Waiting for operator**. Record what information is needed, then resume the investigation before resolving it. As an extension, add an optional reason category and test that older tickets still load.
