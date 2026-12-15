@@ -146,3 +146,8 @@ test('stale status uses the latest update and ignores resolved tickets', () => {
  assert.equal(isStale(fresh(),nextDay),true)
  assert.equal(isStale({...fresh(),status:'Resolved'},nextDay),false)
 })
+
+test('follow-up filter combines with area without counting resolved', () => {
+ const now=Date.parse(time)+86400000
+ assert.deepEqual(filterTickets([fresh(), {...fresh(),status:'Resolved'}],{staleOnly:true,now,area:'Dispatch'}),[fresh()])
+})
