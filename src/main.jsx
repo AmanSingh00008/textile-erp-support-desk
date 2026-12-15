@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, summarize, loadTickets, seedTickets } from './tickets.js'
+import { AREAS, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, transitionTicket, filterTickets, prioritizeTickets, summarize, loadTickets, seedTickets } from './tickets.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
@@ -32,6 +32,14 @@ function Ticket({ ticket, onAdvance }) {
     <p>{ticket.details}</p>
     <p className="state">Status: <strong>{ticket.status}</strong></p>
     <details><summary>History ({ticket.history.length})</summary><ol className="history">{ticket.history.map((entry, index) => <li key={index}><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
+    <details><summary>Add support note</summary>
+      <form className="transition" onSubmit={event => {
+        event.preventDefault()
+        const field = event.currentTarget.elements.supportNote
+        try { onAdvance(appendTicketNote(ticket, field.value, new Date().toISOString()), 'Note added'); field.value = ''; setError('') }
+        catch (problem) { setError(problem.message) }
+      }}><label>Support note<input name="supportNote" required minLength={5} maxLength={240} /></label><button>Add note</button></form>
+    </details>
     <form className="transition" onSubmit={submit}>
       {options.length > 1 && <label>Next status<select value={next} onChange={event => setChoice(event.target.value)}>{options.map(status => <option key={status}>{status}</option>)}</select></label>}
       <label> {next === 'Resolved' ? 'Resolution note (required)' : noteRequired ? 'Information needed (required)' : 'Progress note (optional)'}
@@ -72,9 +80,9 @@ function App() {
       setFeedback('')
     }
   }
-  function advance(updated) {
+  function advance(updated, message) {
     setTickets(current => current.map(ticket => ticket.id === updated.id ? updated : ticket))
-    setFeedback(`${updated.id} is now ${updated.status.toLowerCase()}.`)
+    setFeedback(message ? `${updated.id}: ${message}.` : `${updated.id} is now ${updated.status.toLowerCase()}.`)
   }
   const kpis = summarize(tickets)
   const filtered = filterTickets(tickets, filters)

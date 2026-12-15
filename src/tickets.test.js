@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets } from './tickets.js'
+import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -85,4 +85,13 @@ test('reload keeps the first occurrence of a duplicate ticket ID', () => {
   const other = { ...original, id: 'TX-OTHER' }
   const store = { getItem: () => JSON.stringify([original, duplicate, other]) }
   assert.deepEqual(loadTickets(store, seedTickets), [original, other])
+})
+
+test('a support note preserves status and is validated', () => {
+ const t=fresh()
+ assert.throws(() => appendTicketNote(t,'  ',time))
+ const next=appendTicketNote(t,'  Check label queue  ',time)
+ assert.equal(next.status,t.status)
+ assert.equal(next.history.at(-1).note,'Check label queue')
+ assert.equal(t.history.length,1)
 })

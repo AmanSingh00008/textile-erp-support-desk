@@ -31,6 +31,12 @@ export function transitionTicket(ticket, next, note, at) {
   }
 }
 
+export function appendTicketNote(ticket, note, at) {
+  const clean = String(note ?? '').trim()
+  if (clean.length < 5 || clean.length > 240) throw new Error('Enter a note between 5 and 240 characters.')
+  return { ...ticket, history: [...ticket.history, { at, action: 'Support note added', note: clean }] }
+}
+
 export function filterTickets(tickets, { query = '', status = '', severity = '', area = '' } = {}) {
   const keyword = query.trim().toLowerCase()
   return tickets.filter(ticket =>
