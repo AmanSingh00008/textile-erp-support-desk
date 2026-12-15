@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, rerouteTicket, assignTicket } from './tickets.js'
+import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, rerouteTicket, assignTicket, mostRecentlyUpdated } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -127,4 +127,9 @@ test('open-only includes waiting but excludes resolved', () => {
 test('search can match words across title and area', () => {
  assert.deepEqual(filterTickets(seedTickets,{query:'PRINT  dispatch'}).map(t=>t.id),['TX-104'])
  assert.deepEqual(filterTickets(seedTickets,{query:'print inventory'}),[])
+})
+
+test('recent activity sorts by the latest history entry', () => {
+ const updated=appendTicketNote(seedTickets[2],'Checked again',time)
+ assert.equal(mostRecentlyUpdated([seedTickets[0],updated])[0],updated)
 })
