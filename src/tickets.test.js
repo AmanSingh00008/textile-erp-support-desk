@@ -118,3 +118,8 @@ test('team filtering handles old unassigned tickets', () => {
  assert.deepEqual(filterTickets([old,owned],{team:'Unassigned'}),[old])
  assert.deepEqual(filterTickets([old,owned],{team:'Service Desk'}),[owned])
 })
+
+test('open-only includes waiting but excludes resolved', () => {
+ const sample={...fresh(),status:'Waiting for operator'}
+ assert.deepEqual(filterTickets([sample,{...fresh(),status:'Resolved'}],{openOnly:true}),[sample])
+})
