@@ -11,6 +11,7 @@ function Status({ message }) {
 function Ticket({ ticket, onAdvance }) {
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
+  const [newestHistory, setNewestHistory] = useState(false)
   const [choice, setChoice] = useState('')
   const options = FLOW[ticket.status]
   const next = options.includes(choice) ? choice : options[0]
@@ -36,7 +37,7 @@ function Ticket({ ticket, onAdvance }) {
     </p>
     {isStale(ticket) && <p className="stale">No update in 24 hours</p>}
     <p className="state">Status: <strong>{ticket.status}</strong></p>
-    <details><summary>History ({ticket.history.length})</summary><ol className="history">{ticket.history.map((entry, index) => <li key={index}><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
+    <details><summary>History ({ticket.history.length})</summary><label className="toggle"><input type="checkbox" checked={newestHistory} onChange={event => setNewestHistory(event.target.checked)} /> Latest events first</label><ol className="history">{(newestHistory ? [...ticket.history].reverse() : ticket.history).map((entry, index) => <li key={newestHistory ? ticket.history.length - index - 1 : index}><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
     <label>Assigned team<select value={ticket.team ?? ''} onChange={event => {
       const updated = assignTicket(ticket, event.target.value, new Date().toISOString())
       if (updated !== ticket) onAdvance(updated, 'Assignment updated')
