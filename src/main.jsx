@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, summarize, openByArea, loadTickets, seedTickets } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, summarize, openByArea, openByTeam, loadTickets, seedTickets } from './tickets.js'
 import { downloadText, queueCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
@@ -170,6 +170,9 @@ function App() {
           </div>
           <details className="surface workload"><summary>Open tickets by plant area</summary>
             <ul>{Object.entries(openByArea(tickets)).map(([area, count]) => <li key={area}><button type="button" className="secondary" onClick={() => setFilters({...defaults, area, openOnly:true})}>{area}: {count}</button></li>)}</ul>
+          </details>
+          <details className="surface workload"><summary>Open tickets by support team</summary>
+            <ul>{Object.entries(openByTeam(tickets)).map(([team, count]) => <li key={team}><button type="button" className="secondary" onClick={() => setFilters({...defaults, team, openOnly:true})}>{team}: {count}</button></li>)}</ul>
           </details>
           <div className="surface filters">
             <h2 id="queue-title">Incident queue</h2>

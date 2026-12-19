@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea } from './tickets.js'
+import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -175,4 +175,11 @@ test('search recognizes status, priority and unassigned alongside existing field
   const assigned = assignTicket({ ...waiting, id: 'TX-OTHER' }, 'Service Desk', time)
   assert.deepEqual(filterTickets([waiting, assigned], { query: 'critical waiting stalled unassigned' }), [waiting])
   assert.deepEqual(filterTickets([waiting, assigned], { query: 'waiting service desk' }), [assigned])
+})
+
+test('team workload shows unassigned open tickets and excludes resolved work', () => {
+  const a = assignTicket(fresh(), 'Service Desk', time)
+  const b = { ...fresh(), id: 'TX-SECOND' }
+  const r = transitionTicket(transitionTicket({ ...a, id: 'TX-THIRD' }, 'Investigating', '', time), 'Resolved', 'Added missing sample', time)
+  assert.deepEqual(openByTeam([a, b, r]), { 'Service Desk': 1, 'Application Support': 0, Reporting: 0, Unassigned: 1 })
 })

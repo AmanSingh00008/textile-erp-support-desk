@@ -91,6 +91,15 @@ export function summarize(tickets) {
   }
 }
 
+export function openByTeam(tickets) {
+  const counts = Object.fromEntries([...TEAMS, 'Unassigned'].map(team => [team, 0]))
+  for (const ticket of tickets) {
+    const team = TEAMS.includes(ticket.team) ? ticket.team : 'Unassigned'
+    if (ticket.status !== 'Resolved') counts[team]++
+  }
+  return counts
+}
+
 export function openByArea(tickets) {
   const counts = Object.fromEntries(AREAS.map(area => [area, 0]))
   for (const ticket of tickets) {
