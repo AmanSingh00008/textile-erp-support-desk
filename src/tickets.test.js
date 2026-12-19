@@ -168,3 +168,11 @@ test('newest-first includes imported tickets in creation order', () => {
  const restored = {...fresh(),id:'TX-NEWER'}
  assert.equal(sortByCreated([...seedTickets,restored])[0].id,'TX-NEWER')
 })
+
+test('search recognizes status, priority and unassigned alongside existing fields', () => {
+  const active = transitionTicket(fresh(), 'Investigating', '', time)
+  const waiting = transitionTicket(active, 'Waiting for operator', 'Please send sample label.', time)
+  const assigned = assignTicket({ ...waiting, id: 'TX-OTHER' }, 'Service Desk', time)
+  assert.deepEqual(filterTickets([waiting, assigned], { query: 'critical waiting stalled unassigned' }), [waiting])
+  assert.deepEqual(filterTickets([waiting, assigned], { query: 'waiting service desk' }), [assigned])
+})
