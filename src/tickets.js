@@ -69,8 +69,9 @@ export function prioritizeTickets(tickets) {
     Date.parse(b.history[0].at) - Date.parse(a.history[0].at))
 }
 
-export function mostRecentlyUpdated(tickets) {
-  return [...tickets].sort((a, b) => Date.parse(b.history.at(-1).at) - Date.parse(a.history.at(-1).at))
+export function mostRecentlyUpdated(tickets, oldest = false) {
+  const direction = oldest ? 1 : -1
+  return [...tickets].sort((a, b) => direction * (Date.parse(a.history.at(-1).at) - Date.parse(b.history.at(-1).at)))
 }
 
 export function sortByCreated(tickets, oldest = false) {

@@ -183,3 +183,11 @@ test('team workload shows unassigned open tickets and excludes resolved work', (
   const r = transitionTicket(transitionTicket({ ...a, id: 'TX-THIRD' }, 'Investigating', '', time), 'Resolved', 'Added missing sample', time)
   assert.deepEqual(openByTeam([a, b, r]), { 'Service Desk': 1, 'Application Support': 0, Reporting: 0, Unassigned: 1 })
 })
+
+test('sorts least recently updated by last action without mutating queue order', () => {
+  const first = fresh()
+  const later = appendTicketNote({ ...fresh(), id: 'TX-NEXT' }, 'A later note.', '2026-12-15T12:00:00Z')
+  const rows = [later, first]
+  assert.deepEqual(mostRecentlyUpdated(rows, true), [first, later])
+  assert.deepEqual(rows, [later, first])
+})
