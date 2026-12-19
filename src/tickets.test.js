@@ -191,3 +191,11 @@ test('sorts least recently updated by last action without mutating queue order',
   assert.deepEqual(mostRecentlyUpdated(rows, true), [first, later])
   assert.deepEqual(rows, [later, first])
 })
+
+test('follow-up appears exactly as the shared queue clock crosses 24 hours', () => {
+  const open = fresh()
+  const boundary = Date.parse(time) + 86400000
+  assert.deepEqual(filterTickets([open], { staleOnly: true, now: boundary - 1 }), [])
+  assert.deepEqual(filterTickets([open], { staleOnly: true, now: boundary }), [open])
+  assert.equal(isStale(open, boundary), true)
+})

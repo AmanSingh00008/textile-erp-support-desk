@@ -9,7 +9,7 @@ const defaults = { query: '', status: '', severity: '', area: '', team: '', open
 function Status({ message }) {
   return <div className="feedback" role="status">{message}</div>
 }
-function Ticket({ ticket, onAdvance }) {
+function Ticket({ ticket, onAdvance, now }) {
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [newestHistory, setNewestHistory] = useState(false)
@@ -36,7 +36,7 @@ function Ticket({ ticket, onAdvance }) {
       Created <time dateTime={ticket.history[0].at}>{new Date(ticket.history[0].at).toLocaleString()}</time>
       {' · Updated '}<time dateTime={ticket.history.at(-1).at}>{new Date(ticket.history.at(-1).at).toLocaleString()}</time>
     </p>
-    {isStale(ticket) && <p className="stale">No update in 24 hours</p>}
+    {isStale(ticket, now) && <p className="stale">No update in 24 hours</p>}
     <p className="state">Status: <strong>{ticket.status}</strong></p>
     <details><summary>History ({ticket.history.length})</summary><label className="toggle"><input type="checkbox" checked={newestHistory} onChange={event => setNewestHistory(event.target.checked)} /> Latest events first</label><ol className="history">{(newestHistory ? [...ticket.history].reverse() : ticket.history).map((entry, index) => <li key={newestHistory ? ticket.history.length - index - 1 : index}><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
     <label>Assigned team<select value={ticket.team ?? ''} onChange={event => {
@@ -76,6 +76,7 @@ function Ticket({ ticket, onAdvance }) {
 function App() {
   const [tickets, setTickets] = useState(() => loadTickets({ getItem: key => window.localStorage.getItem(key) }, seedTickets))
   const [form, setForm] = useState(emptyForm)
+  const [now, setNow] = useState(Date.now)
   const [filters, setFilters] = useState(defaults)
   const [feedback, setFeedback] = useState('')
   const [error, setError] = useState('')
@@ -124,9 +125,18 @@ function App() {
     } catch (problem) { setImportError(problem.message) }
     finally { setReadingBackup(false) }
   }
+  useEffect(() => {
+    const refresh = () => setNow(Date.now())
+    const interval = window.setInterval(refresh, 60000)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [])
   const additions = incoming ? missingTickets(tickets,incoming).length : 0
   const kpis = summarize(tickets)
-  const filtered = filterTickets(tickets, filters)
+  const filtered = filterTickets(tickets, { ...filters, now })
   const shown = filters.sort === 'priority' ? prioritizeTickets(filtered) : ['recent', 'leastRecent'].includes(filters.sort) ? mostRecentlyUpdated(filtered, filters.sort === 'leastRecent') : sortByCreated(filtered, filters.sort === 'oldest')
   const update = (setter, name) => event => setter(current => ({ ...current, [name]: event.target.value }))
   return <>
@@ -190,7 +200,7 @@ function App() {
             <button type="button" className="secondary" disabled={!shown.length} onClick={() => downloadText('erp-queue.csv', queueCsv(shown), 'text/csv;charset=utf-8')}>Download filtered CSV</button>
             <p className="subtle count" role="status">{shown.length} of {tickets.length} tickets</p>
           </div>
-          {shown.length ? shown.map(ticket => <Ticket key={ticket.id} ticket={ticket} onAdvance={advance} />) : <p className="surface">{tickets.length ? 'No tickets match these filters.' : 'No tickets yet. Log a fictional issue to get started.'}</p>}
+          {shown.length ? shown.map(ticket => <Ticket key={ticket.id} ticket={ticket} onAdvance={advance} now={now} />) : <p className="surface">{tickets.length ? 'No tickets match these filters.' : 'No tickets yet. Log a fictional issue to get started.'}</p>}
         </section>
       </div>
     </main>
