@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam } from './tickets.js'
+import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, reviseTicket, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -198,4 +198,17 @@ test('follow-up appears exactly as the shared queue clock crosses 24 hours', () 
   assert.deepEqual(filterTickets([open], { staleOnly: true, now: boundary - 1 }), [])
   assert.deepEqual(filterTickets([open], { staleOnly: true, now: boundary }), [open])
   assert.equal(isStale(open, boundary), true)
+})
+
+test('issue wording edits preserve history and routing without changing closed tickets', () => {
+  const active = transitionTicket(fresh(), 'Investigating', '', time)
+  assert.equal(reviseTicket(active, { title: active.title, details: active.details }, time), active)
+  const revised = reviseTicket(active, { title: 'Label preview missing', details: 'The dispatch label appears empty.' }, time)
+  assert.equal(revised.status, 'Investigating')
+  assert.equal(revised.area, active.area)
+  assert.deepEqual(revised.history.slice(0, -1), active.history)
+  assert.equal(revised.history.at(-1).action, 'Issue wording updated')
+  assert.throws(() => reviseTicket(active, { title: 'x' }, time), /title/)
+  const closed = transitionTicket(active, 'Resolved', 'Replaced sample label.', time)
+  assert.throws(() => reviseTicket(closed, { title: 'New title' }, time), /Reopen/)
 })

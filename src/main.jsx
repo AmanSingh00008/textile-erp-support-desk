@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, summarize, openByArea, openByTeam, loadTickets, seedTickets } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, summarize, openByArea, openByTeam, loadTickets, seedTickets } from './tickets.js'
 import { downloadText, queueCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
@@ -32,6 +32,21 @@ function Ticket({ ticket, onAdvance, now }) {
     <div className="ticket-top"><span className="mono">{ticket.id} · {ticket.area}</span><span className={`badge ${ticket.severity.toLowerCase()}`}>{ticket.severity}</span></div>
     <h3>{ticket.title}</h3>
     <p>{ticket.details}</p>
+    {ticket.status !== 'Resolved' && <details key={ticket.title + ':issue:' + ticket.details}><summary>Edit issue wording</summary>
+      <form className="transition" onSubmit={event => {
+        event.preventDefault()
+        const { issueTitle, issueDetails } = event.currentTarget.elements
+        try {
+          const updated = reviseTicket(ticket, { title: issueTitle.value, details: issueDetails.value }, new Date().toISOString())
+          if (updated !== ticket) onAdvance(updated, 'Issue wording updated')
+          setError('')
+        } catch (problem) { setError(problem.message) }
+      }}>
+        <label>Issue title<input name="issueTitle" defaultValue={ticket.title} required minLength={5} maxLength={80} /></label>
+        <label>Issue details<textarea name="issueDetails" defaultValue={ticket.details} required minLength={10} maxLength={500} rows={3} /></label>
+        <button type="submit">Save issue wording</button>
+      </form>
+    </details>}
     <p className="subtle ticket-dates">
       Created <time dateTime={ticket.history[0].at}>{new Date(ticket.history[0].at).toLocaleString()}</time>
       {' · Updated '}<time dateTime={ticket.history.at(-1).at}>{new Date(ticket.history.at(-1).at).toLocaleString()}</time>

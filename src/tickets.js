@@ -19,6 +19,15 @@ export function createTicket(fields, { id, at }) {
   return { id, title, details, area: fields.area, severity: fields.severity, status: 'New', history: [{ at, action: 'Ticket created' }] }
 }
 
+export function reviseTicket(ticket, fields, at) {
+  if (ticket.status === 'Resolved') throw new Error('Reopen the ticket before editing the issue.')
+  const validated = createTicket({ ...ticket, ...fields, area: ticket.area, severity: ticket.severity }, { id: ticket.id, at })
+  if (validated.title === ticket.title && validated.details === ticket.details) return ticket
+  return { ...ticket, title: validated.title, details: validated.details,
+    history: [...ticket.history, { at, action: 'Issue wording updated' }],
+  }
+}
+
 export function transitionTicket(ticket, next, note, at) {
   if (!FLOW[ticket.status]?.includes(next)) throw new Error('That status change is not allowed.')
   const reason = String(note ?? '').trim()
