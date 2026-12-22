@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, summarize, openByArea, openByTeam, loadTickets, seedTickets } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets } from './tickets.js'
 import { downloadText, queueCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
@@ -198,6 +198,9 @@ function App() {
           </details>
           <details className="surface workload"><summary>Open tickets by support team</summary>
             <ul>{Object.entries(openByTeam(tickets)).map(([team, count]) => <li key={team}><button type="button" className="secondary" onClick={() => setFilters({...defaults, team, openOnly:true})}>{team}: {count}</button></li>)}</ul>
+          </details>
+          <details className="surface workload"><summary>Open tickets by severity</summary>
+            <ul>{Object.entries(openBySeverity(tickets)).reverse().map(([severity,count]) => <li key={severity}><button type="button" className="secondary" onClick={() => setFilters({...defaults, severity, openOnly:true})}>{severity}: {count}</button></li>)}</ul>
           </details>
           <div className="surface filters">
             <h2 id="queue-title">Incident queue</h2>

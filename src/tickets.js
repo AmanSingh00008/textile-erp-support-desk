@@ -110,6 +110,14 @@ export function openByTeam(tickets) {
   return counts
 }
 
+export function openBySeverity(tickets) {
+  const counts = Object.fromEntries(SEVERITIES.map(level => [level, 0]))
+  for (const ticket of tickets) {
+    if (ticket.status !== 'Resolved' && SEVERITIES.includes(ticket.severity)) counts[ticket.severity]++
+  }
+  return counts
+}
+
 export function openByArea(tickets) {
   const counts = Object.fromEntries(AREAS.map(area => [area, 0]))
   for (const ticket of tickets) {
