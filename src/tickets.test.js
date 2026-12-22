@@ -212,3 +212,10 @@ test('issue wording edits preserve history and routing without changing closed t
   const closed = transitionTicket(active, 'Resolved', 'Replaced sample label.', time)
   assert.throws(() => reviseTicket(closed, { title: 'New title' }, time), /Reopen/)
 })
+
+test('history search is opt-in and combines notes with queue fields', () => {
+  const noted = appendTicketNote(fresh(), 'Reproduced after amber restart', time)
+  assert.deepEqual(filterTickets([noted], {query:'amber'}), [])
+  assert.deepEqual(filterTickets([noted], {query:'amber dispatch',searchHistory:true}), [noted])
+  assert.deepEqual(filterTickets([noted], {query:'amber',searchHistory:true,status:'Resolved'}), [])
+})

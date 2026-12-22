@@ -59,10 +59,10 @@ export function assignTicket(ticket, team, at) {
   return { ...ticket, team, history: [...ticket.history, { at, action: 'Assignment changed', note: team || 'Unassigned' }] }
 }
 
-export function filterTickets(tickets, { query = '', status = '', severity = '', area = '', team = '', openOnly = false, staleOnly = false, now = Date.now() } = {}) {
+export function filterTickets(tickets, { query = '', status = '', severity = '', area = '', team = '', searchHistory = false, openOnly = false, staleOnly = false, now = Date.now() } = {}) {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   return tickets.filter(ticket =>
-    terms.every(term => [ticket.id, ticket.title, ticket.details, ticket.area, ticket.status, ticket.severity, ticket.team || 'Unassigned'].some(value => value.toLowerCase().includes(term))) &&
+    terms.every(term => [ticket.id, ticket.title, ticket.details, ticket.area, ticket.status, ticket.severity, ticket.team || 'Unassigned', ...(searchHistory ? ticket.history.flatMap(entry => [entry.action, entry.note ?? '']) : [])].some(value => value.toLowerCase().includes(term))) &&
     (!staleOnly || isStale(ticket, now)) &&
     (!openOnly || ticket.status !== 'Resolved') &&
     (!status || ticket.status === status) &&
