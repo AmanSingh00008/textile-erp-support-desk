@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets } from './tickets.js'
 import { downloadText, queueCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
@@ -16,6 +16,7 @@ function Ticket({ ticket, onAdvance, now }) {
   const [choice, setChoice] = useState('')
   const options = FLOW[ticket.status]
   const next = options.includes(choice) ? choice : options[0]
+  const pendingRequest = waitingRequest(ticket)
   const noteRequired = next === 'Resolved' || next === 'Waiting for operator'
   function submit(event) {
     event.preventDefault()
@@ -53,6 +54,7 @@ function Ticket({ ticket, onAdvance, now }) {
     </p>
     {isStale(ticket, now) && <p className="stale">No update in 24 hours</p>}
     <p className="state">Status: <strong>{ticket.status}</strong></p>
+    {pendingRequest && <p className="operator-request"><strong>Waiting for:</strong> {pendingRequest.note}<br/><small>Requested <time dateTime={pendingRequest.at}>{new Date(pendingRequest.at).toLocaleString()}</time></small></p>}
     <details><summary>History ({ticket.history.length})</summary><label className="toggle"><input type="checkbox" checked={newestHistory} onChange={event => setNewestHistory(event.target.checked)} /> Latest events first</label><ol className="history">{(newestHistory ? [...ticket.history].reverse() : ticket.history).map((entry, index) => <li key={newestHistory ? ticket.history.length - index - 1 : index}><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
     <label>Assigned team<select value={ticket.team ?? ''} onChange={event => {
       const updated = assignTicket(ticket, event.target.value, new Date().toISOString())

@@ -41,6 +41,12 @@ export function transitionTicket(ticket, next, note, at) {
   }
 }
 
+export function waitingRequest(ticket) {
+  if (ticket.status !== 'Waiting for operator') return null
+  const entry = [...ticket.history].reverse().find(item => item.action === 'Investigating → Waiting for operator')
+  return entry?.note ? {note:entry.note, at:entry.at} : null
+}
+
 export function appendTicketNote(ticket, note, at) {
   const clean = String(note ?? '').trim()
   if (clean.length < 5 || clean.length > 240) throw new Error('Enter a note between 5 and 240 characters.')

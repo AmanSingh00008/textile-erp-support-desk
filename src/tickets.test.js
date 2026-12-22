@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, reviseTicket, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam, openBySeverity } from './tickets.js'
+import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, reviseTicket, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam, openBySeverity, waitingRequest } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -223,4 +223,14 @@ test('history search is opt-in and combines notes with queue fields', () => {
 test('severity backlog includes waiting and excludes resolved tickets', () => {
   const waiting = transitionTicket(transitionTicket(fresh(), 'Investigating', '', time), 'Waiting for operator', 'Need lot ID', time)
   assert.deepEqual(openBySeverity([...seedTickets,waiting]), {Low:0, Medium:0, High:1, Critical:2})
+})
+
+test('current operator request survives notes and disappears after resume', () => {
+  const started = transitionTicket(fresh(), 'Investigating', '', time)
+  const first = transitionTicket(started, 'Waiting for operator', 'Need lot number', time)
+  const noted = appendTicketNote(first, 'Called operator', time)
+  assert.deepEqual(waitingRequest(noted), {note:'Need lot number',at:time})
+  const resumed = transitionTicket(noted, 'Investigating', '', time)
+  assert.equal(waitingRequest(resumed), null)
+  assert.equal(waitingRequest(transitionTicket(resumed,'Waiting for operator','Need screenshot',time)).note,'Need screenshot')
 })
