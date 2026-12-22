@@ -5,7 +5,7 @@ import { downloadText, queueCsv, makeBackup, parseBackup, missingTickets } from 
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
-const defaults = { query: '', status: '', severity: '', area: '', team: '', searchHistory: false, openOnly: false, staleOnly: false, sort: 'newest' }
+const defaults = { query: '', status: '', severity: '', area: '', team: '', searchHistory: false, createdFrom: '', createdTo: '', openOnly: false, staleOnly: false, sort: 'newest' }
 function Status({ message }) {
   return <div className="feedback" role="status">{message}</div>
 }
@@ -212,6 +212,8 @@ function App() {
               <label>Support team<select value={filters.team} onChange={update(setFilters, 'team')}><option value="">All teams</option><option>Unassigned</option>{TEAMS.map(team => <option key={team}>{team}</option>)}</select></label>
               <label>Status<select value={filters.status} onChange={update(setFilters, 'status')}><option value="">All statuses</option>{STATES.filter(status => !(filters.openOnly || filters.staleOnly) || status !== 'Resolved').map(status => <option key={status}>{status}</option>)}</select></label>
               <label>Severity<select value={filters.severity} onChange={update(setFilters, 'severity')}><option value="">All severities</option>{SEVERITIES.map(severity => <option key={severity}>{severity}</option>)}</select></label>
+              <label>Created from (UTC)<input type="date" value={filters.createdFrom} max={filters.createdTo || undefined} onChange={event => setFilters(current => ({...current, createdFrom:event.target.value, createdTo: current.createdTo && event.target.value > current.createdTo ? '' : current.createdTo}))} /></label>
+              <label>Created through (UTC)<input type="date" value={filters.createdTo} min={filters.createdFrom || undefined} onChange={event => setFilters(current => ({...current, createdTo:event.target.value, createdFrom: event.target.value && current.createdFrom > event.target.value ? '' : current.createdFrom}))} /></label>
             </div>
             <label className="toggle"><input type="checkbox" checked={filters.searchHistory} onChange={event => setFilters(current => ({...current, searchHistory: event.target.checked}))} /> Include incident history in search</label>
             <label className="toggle"><input type="checkbox" checked={filters.openOnly} onChange={event => setFilters(current => ({...current, openOnly: event.target.checked, status: event.target.checked && current.status === 'Resolved' ? '' : current.status}))} /> Open tickets only</label>

@@ -234,3 +234,10 @@ test('current operator request survives notes and disappears after resume', () =
   assert.equal(waitingRequest(resumed), null)
   assert.equal(waitingRequest(transitionTicket(resumed,'Waiting for operator','Need screenshot',time)).note,'Need screenshot')
 })
+
+test('creation range is inclusive in UTC and combines with queue filters', () => {
+  assert.deepEqual(filterTickets(seedTickets,{createdFrom:'2026-12-12',createdTo:'2026-12-12'}).map(t=>t.id),['TX-104','TX-103'])
+  assert.deepEqual(filterTickets(seedTickets,{createdTo:'2026-12-11',openOnly:true}),[])
+  const offset = createTicket(fields,{id:'offset',at:'2026-12-13T01:00:00+05:30'})
+  assert.deepEqual(filterTickets([offset],{createdTo:'2026-12-12'}),[offset])
+})
