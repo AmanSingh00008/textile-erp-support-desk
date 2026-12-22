@@ -22,3 +22,7 @@ test('CSV escapes commas and quotes and neutralizes formula-like cells', () => {
  assert.match(csv,/"'=SUM\(1, ""2""\)"/)
  assert.match(csv,/^"Ticket","Title"/)
 })
+
+test('backup size limit measures UTF-8 bytes rather than character count', () => {
+  assert.throws(() => parseBackup('₹'.repeat(400_000)), /too large/)
+})

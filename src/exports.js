@@ -15,7 +15,7 @@ export function makeBackup(tickets) {
 }
 
 export function parseBackup(raw) {
-  if (raw.length > 1_000_000) throw new Error('Backup is too large (1 MB limit).')
+  if (new TextEncoder().encode(raw).byteLength > 1_000_000) throw new Error('Backup is too large (1 MB limit).')
   let parsed
   try { parsed = JSON.parse(raw) } catch { throw new Error('This file is not valid JSON.') }
   if (parsed?.format !== 'textile-erp-tickets' || parsed.version !== 1 || !Array.isArray(parsed.tickets)) {
