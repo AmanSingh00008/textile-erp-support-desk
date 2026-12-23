@@ -34,3 +34,7 @@ test('history CSV exports all events with formula-safe notes', () => {
  assert.match(csv, /"'=SUM\(1,2\)"/)
  assert.match(csv, /"Ticket","Timestamp","Action","Note"/)
 })
+
+test('CSV guards fullwidth spreadsheet formula prefixes', () => {
+  for (const title of ['＝SUM(1,2)','＋42','＠cmd','－42']) assert.ok(queueCsv([{...seedTickets[0],title}]).includes('"\''+title+'"'))
+})
