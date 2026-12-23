@@ -44,3 +44,8 @@ test('backup rejects invalid issue identifiers or text limits', () => {
     assert.throws(() => parseBackup(makeBackup([{...seedTickets[0],...fields}])), /invalid/)
   }
 })
+
+test('queue export explicitly labels both old and empty support assignments', () => {
+  for (const team of [undefined,'']) assert.ok(queueCsv([{...seedTickets[0],team}]).includes('"Unassigned"'))
+  assert.ok(queueCsv([{...seedTickets[0],team:'Reporting'}]).includes('"Reporting"'))
+})

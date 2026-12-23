@@ -7,7 +7,7 @@ const cell = value => {
 }
 export function queueCsv(tickets) {
   const heading = ['Ticket', 'Title', 'Area', 'Severity', 'Status', 'Support team', 'Created', 'Updated']
-  const rows = tickets.map(ticket => [ticket.id,ticket.title,ticket.area,ticket.severity,ticket.status,ticket.team,ticket.history[0].at,ticket.history.at(-1).at])
+  const rows = tickets.map(ticket => [ticket.id,ticket.title,ticket.area,ticket.severity,ticket.status,ticket.team || 'Unassigned',ticket.history[0].at,ticket.history.at(-1).at])
   return [heading,...rows].map(row => row.map(cell).join(',')).join('\r\n') + '\r\n'
 }
 export function makeBackup(tickets) {
