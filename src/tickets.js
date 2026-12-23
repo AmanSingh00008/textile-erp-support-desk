@@ -190,3 +190,10 @@ export function openAgeHours(ticket, now = Date.now()) {
 export function followUpCount(tickets, now = Date.now()) {
   return tickets.reduce((count, ticket) => count + Number(isStale(ticket, now)), 0)
 }
+
+export function filterByUpdateDate(tickets, from, to) {
+  return tickets.filter(ticket => {
+    const day = new Date(ticket.history.at(-1).at).toISOString().slice(0,10)
+    return (!from || day >= from) && (!to || day <= to)
+  })
+}

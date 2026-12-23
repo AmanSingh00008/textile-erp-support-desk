@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate } from './tickets.js'
 import { downloadText, queueCsv, historyCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
-const defaults = { query: '', status: '', severity: '', area: '', team: '', searchHistory: false, createdFrom: '', createdTo: '', openOnly: false, staleOnly: false, sort: 'newest' }
+const defaults = { query: '', status: '', severity: '', area: '', team: '', searchHistory: false, createdFrom: '', createdTo: '', updatedFrom: '', updatedTo: '', openOnly: false, staleOnly: false, sort: 'newest' }
 function Status({ message }) {
   return <div className="feedback" role="status">{message}</div>
 }
@@ -156,7 +156,7 @@ function App() {
   }, [])
   const additions = incoming ? missingTickets(tickets,incoming).length : 0
   const kpis = summarize(tickets)
-  const filtered = filterTickets(tickets, { ...filters, now })
+  const filtered = filterByUpdateDate(filterTickets(tickets, { ...filters, now }), filters.updatedFrom, filters.updatedTo)
   const shown = filters.sort === 'priority' ? prioritizeTickets(filtered) : ['recent', 'leastRecent'].includes(filters.sort) ? mostRecentlyUpdated(filtered, filters.sort === 'leastRecent') : sortByCreated(filtered, filters.sort === 'oldest')
   const update = (setter, name) => event => setter(current => ({ ...current, [name]: event.target.value }))
   return <>
@@ -218,6 +218,8 @@ function App() {
               <label>Severity<select value={filters.severity} onChange={update(setFilters, 'severity')}><option value="">All severities</option>{SEVERITIES.map(severity => <option key={severity}>{severity}</option>)}</select></label>
               <label>Created from (UTC)<input type="date" value={filters.createdFrom} max={filters.createdTo || undefined} onChange={event => setFilters(current => ({...current, createdFrom:event.target.value, createdTo: current.createdTo && event.target.value > current.createdTo ? '' : current.createdTo}))} /></label>
               <label>Created through (UTC)<input type="date" value={filters.createdTo} min={filters.createdFrom || undefined} onChange={event => setFilters(current => ({...current, createdTo:event.target.value, createdFrom: event.target.value && current.createdFrom > event.target.value ? '' : current.createdFrom}))} /></label>
+            <label>Updated from (UTC)<input type="date" value={filters.updatedFrom} max={filters.updatedTo || undefined} onChange={update(setFilters, 'updatedFrom')} /></label>
+              <label>Updated through (UTC)<input type="date" value={filters.updatedTo} min={filters.updatedFrom || undefined} onChange={update(setFilters, 'updatedTo')} /></label>
             </div>
             <label className="toggle"><input type="checkbox" checked={filters.searchHistory} onChange={event => setFilters(current => ({...current, searchHistory: event.target.checked}))} /> Include incident history in search</label>
             <label className="toggle"><input type="checkbox" checked={filters.openOnly} onChange={event => setFilters(current => ({...current, openOnly: event.target.checked, status: event.target.checked && current.status === 'Resolved' ? '' : current.status}))} /> Open tickets only</label>
