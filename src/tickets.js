@@ -181,3 +181,8 @@ export function latestResolution(ticket) {
   const entry = [...ticket.history].reverse().find(item => item.action === 'Investigating → Resolved')
   return entry?.note ? {note:entry.note,at:entry.at} : null
 }
+
+export function openAgeHours(ticket, now = Date.now()) {
+  if (ticket.status === 'Resolved') return null
+  return Math.max(0, (now - Date.parse(ticket.history[0].at)) / 3600000)
+}

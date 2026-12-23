@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours } from './tickets.js'
 import { downloadText, queueCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
@@ -53,6 +53,7 @@ function Ticket({ ticket, onAdvance, now }) {
       Created <time dateTime={ticket.history[0].at}>{new Date(ticket.history[0].at).toLocaleString()}</time>
       {' · Updated '}<time dateTime={ticket.history.at(-1).at}>{new Date(ticket.history.at(-1).at).toLocaleString()}</time>
     </p>
+    {ticket.status !== 'Resolved' && <p className="subtle">Open for {Math.floor(openAgeHours(ticket, now))} hours since creation</p>}
     {isStale(ticket, now) && <p className="stale">No update in 24 hours</p>}
     <p className="state">Status: <strong>{ticket.status}</strong></p>
     {pendingRequest && <p className="operator-request"><strong>Waiting for:</strong> {pendingRequest.note}<br/><small>Requested <time dateTime={pendingRequest.at}>{new Date(pendingRequest.at).toLocaleString()}</time></small></p>}

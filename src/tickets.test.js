@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, reviseTicket, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam, openBySeverity, waitingRequest } from './tickets.js'
-import { latestResolution } from './tickets.js'
+import { latestResolution, openAgeHours } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -250,4 +250,11 @@ test('latest resolution is visible only while the incident is resolved', () => {
   assert.equal(latestResolution(ticket),null)
   ticket=transitionTicket(ticket,'Resolved','Replaced driver.',time)
   assert.equal(latestResolution(ticket).note,'Replaced driver.')
+})
+
+test('open incident age is based on creation rather than latest note', () => {
+  const ticket=appendTicketNote(fresh(),'Issue is recurring.','2026-12-14T12:00:00Z')
+  assert.equal(openAgeHours(ticket,Date.parse('2026-12-15T12:00:00Z')),48)
+  assert.equal(openAgeHours(ticket,Date.parse(time)-1000),0)
+  assert.equal(openAgeHours({...ticket,status:'Resolved'}),null)
 })
