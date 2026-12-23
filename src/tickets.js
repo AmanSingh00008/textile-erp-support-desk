@@ -175,3 +175,9 @@ export const seedTickets = [
       'Investigating', '', '2026-12-11T12:00:00Z'),
     'Resolved', 'Updated the saved filter to include all active shifts.', '2026-12-11T14:15:00Z'),
 ]
+
+export function latestResolution(ticket) {
+  if (ticket.status !== 'Resolved') return null
+  const entry = [...ticket.history].reverse().find(item => item.action === 'Investigating → Resolved')
+  return entry?.note ? {note:entry.note,at:entry.at} : null
+}

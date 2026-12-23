@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, reviseTicket, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam, openBySeverity, waitingRequest } from './tickets.js'
+import { latestResolution } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -240,4 +241,13 @@ test('creation range is inclusive in UTC and combines with queue filters', () =>
   assert.deepEqual(filterTickets(seedTickets,{createdTo:'2026-12-11',openOnly:true}),[])
   const offset = createTicket(fields,{id:'offset',at:'2026-12-13T01:00:00+05:30'})
   assert.deepEqual(filterTickets([offset],{createdTo:'2026-12-12'}),[offset])
+})
+
+test('latest resolution is visible only while the incident is resolved', () => {
+  let ticket=transitionTicket(transitionTicket(fresh(),'Investigating','',time),'Resolved','Reset printer.',time)
+  assert.deepEqual(latestResolution(ticket),{note:'Reset printer.',at:time})
+  ticket=transitionTicket(ticket,'Investigating','Issue recurred.',time)
+  assert.equal(latestResolution(ticket),null)
+  ticket=transitionTicket(ticket,'Resolved','Replaced driver.',time)
+  assert.equal(latestResolution(ticket).note,'Replaced driver.')
 })
