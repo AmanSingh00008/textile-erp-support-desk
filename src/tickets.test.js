@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, reviseTicket, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam, openBySeverity, waitingRequest } from './tickets.js'
-import { latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens } from './tickets.js'
+import { latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -279,4 +279,13 @@ test('reopen count tracks repeat incidents, excluding ordinary investigation tra
   ticket=transitionTicket(ticket,'Investigating','Issue returned.',time)
  }
  assert.equal(countReopens(ticket),2)
+})
+
+test('resolution duration measures creation to latest closure only', () => {
+ let ticket=transitionTicket(fresh(),'Investigating','',time)
+ assert.equal(resolutionDurationHours(ticket),null)
+ ticket=transitionTicket(ticket,'Resolved','Queue cleared.','2026-12-13T14:30:00Z')
+ assert.equal(resolutionDurationHours(ticket),2.5)
+ ticket=transitionTicket(ticket,'Investigating','Issue returned.','2026-12-13T15:00:00Z')
+ assert.equal(resolutionDurationHours(ticket),null)
 })

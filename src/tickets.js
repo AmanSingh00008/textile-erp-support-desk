@@ -201,3 +201,10 @@ export function filterByUpdateDate(tickets, from, to) {
 export function countReopens(ticket) {
   return ticket.history.filter(entry => entry.action === 'Resolved → Investigating').length
 }
+
+export function resolutionDurationHours(ticket) {
+  const resolution = latestResolution(ticket)
+  if (!resolution) return null
+  const elapsed = Date.parse(resolution.at) - Date.parse(ticket.history[0].at)
+  return elapsed >= 0 && Number.isFinite(elapsed) ? elapsed / 3600000 : null
+}
