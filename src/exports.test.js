@@ -38,3 +38,9 @@ test('history CSV exports all events with formula-safe notes', () => {
 test('CSV guards fullwidth spreadsheet formula prefixes', () => {
   for (const title of ['＝SUM(1,2)','＋42','＠cmd','－42']) assert.ok(queueCsv([{...seedTickets[0],title}]).includes('"\''+title+'"'))
 })
+
+test('backup rejects invalid issue identifiers or text limits', () => {
+  for (const fields of [{id:' '},{title:'x'},{details:' '.repeat(20)},{details:'x'.repeat(501)}]) {
+    assert.throws(() => parseBackup(makeBackup([{...seedTickets[0],...fields}])), /invalid/)
+  }
+})

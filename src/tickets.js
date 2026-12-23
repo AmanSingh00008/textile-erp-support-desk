@@ -136,6 +136,8 @@ export function openByArea(tickets) {
 
 export function isValidTicket(ticket) {
   return ticket && [ticket.id, ticket.title, ticket.details].every(value => typeof value === 'string') &&
+    ticket.id.trim().length > 0 && ticket.title.trim().length >= 5 && ticket.title.trim().length <= 80 &&
+    ticket.details.trim().length >= 10 && ticket.details.trim().length <= 500 &&
     (ticket.team === undefined || ticket.team === '' || TEAMS.includes(ticket.team)) &&
     AREAS.includes(ticket.area) && SEVERITIES.includes(ticket.severity) && STATES.includes(ticket.status) &&
     Array.isArray(ticket.history) && ticket.history.length > 0 &&
