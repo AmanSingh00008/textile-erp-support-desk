@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { queueCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
+import { queueCsv, historyCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import { seedTickets } from './tickets.js'
 test('backup carries the version and all ticket records', () => {
  assert.deepEqual(JSON.parse(makeBackup(seedTickets)),{format:'textile-erp-tickets',version:1,tickets:seedTickets})
@@ -25,4 +25,12 @@ test('CSV escapes commas and quotes and neutralizes formula-like cells', () => {
 
 test('backup size limit measures UTF-8 bytes rather than character count', () => {
   assert.throws(() => parseBackup('₹'.repeat(400_000)), /too large/)
+})
+
+test('history CSV exports all events with formula-safe notes', () => {
+ const ticket={...seedTickets[0],history:[...seedTickets[0].history,{at:'2026-12-13T12:00:00Z',action:'Support note added',note:'=SUM(1,2)'}]}
+ const csv=historyCsv([ticket])
+ assert.equal(csv.split('\r\n').length,4)
+ assert.match(csv, /"'=SUM\(1,2\)"/)
+ assert.match(csv, /"Ticket","Timestamp","Action","Note"/)
 })

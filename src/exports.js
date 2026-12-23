@@ -46,3 +46,9 @@ export function downloadText(name, content, mime) {
   link.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+export function historyCsv(tickets) {
+  const rows = [['Ticket','Timestamp','Action','Note']]
+  for (const ticket of tickets) for (const entry of ticket.history) rows.push([ticket.id,entry.at,entry.action,entry.note ?? ''])
+  return rows.map(row => row.map(cell).join(',')).join('\r\n') + '\r\n'
+}
