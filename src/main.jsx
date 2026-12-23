@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens } from './tickets.js'
 import { downloadText, queueCsv, historyCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
-const defaults = { query: '', status: '', severity: '', area: '', team: '', searchHistory: false, createdFrom: '', createdTo: '', updatedFrom: '', updatedTo: '', openOnly: false, staleOnly: false, sort: 'newest' }
+const defaults = { query: '', status: '', severity: '', area: '', team: '', searchHistory: false, createdFrom: '', createdTo: '', updatedFrom: '', updatedTo: '', reopenedOnly: false, openOnly: false, staleOnly: false, sort: 'newest' }
 function Status({ message }) {
   return <div className="feedback" role="status">{message}</div>
 }
@@ -55,7 +55,7 @@ function Ticket({ ticket, onAdvance, now }) {
     </p>
     {ticket.status !== 'Resolved' && <p className="subtle">Open for {Math.floor(openAgeHours(ticket, now))} hours since creation</p>}
     {isStale(ticket, now) && <p className="stale">No update in 24 hours</p>}
-    <p className="state">Status: <strong>{ticket.status}</strong></p>
+    <p className="state">Status: <strong>{ticket.status}</strong>{countReopens(ticket) > 0 && <span> · Reopened {countReopens(ticket)} time(s)</span>}</p>
     {pendingRequest && <p className="operator-request"><strong>Waiting for:</strong> {pendingRequest.note}<br/><small>Requested <time dateTime={pendingRequest.at}>{new Date(pendingRequest.at).toLocaleString()}</time></small></p>}
     {resolution && <p className="operator-request"><strong>Resolution:</strong> {resolution.note}<br/><small>Resolved <time dateTime={resolution.at}>{new Date(resolution.at).toLocaleString()}</time></small></p>}
     <details><summary>History ({ticket.history.length})</summary><label className="toggle"><input type="checkbox" checked={newestHistory} onChange={event => setNewestHistory(event.target.checked)} /> Latest events first</label><ol className="history">{(newestHistory ? [...ticket.history].reverse() : ticket.history).map((entry, index) => <li key={newestHistory ? ticket.history.length - index - 1 : index}><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
@@ -156,7 +156,7 @@ function App() {
   }, [])
   const additions = incoming ? missingTickets(tickets,incoming).length : 0
   const kpis = summarize(tickets)
-  const filtered = filterByUpdateDate(filterTickets(tickets, { ...filters, now }), filters.updatedFrom, filters.updatedTo)
+  const filtered = filterByUpdateDate(filterTickets(tickets, { ...filters, now }), filters.updatedFrom, filters.updatedTo).filter(ticket => !filters.reopenedOnly || countReopens(ticket) > 0)
   const shown = filters.sort === 'priority' ? prioritizeTickets(filtered) : ['recent', 'leastRecent'].includes(filters.sort) ? mostRecentlyUpdated(filtered, filters.sort === 'leastRecent') : sortByCreated(filtered, filters.sort === 'oldest')
   const update = (setter, name) => event => setter(current => ({ ...current, [name]: event.target.value }))
   return <>
@@ -223,6 +223,7 @@ function App() {
             </div>
             <label className="toggle"><input type="checkbox" checked={filters.searchHistory} onChange={event => setFilters(current => ({...current, searchHistory: event.target.checked}))} /> Include incident history in search</label>
             <label className="toggle"><input type="checkbox" checked={filters.openOnly} onChange={event => setFilters(current => ({...current, openOnly: event.target.checked, status: event.target.checked && current.status === 'Resolved' ? '' : current.status}))} /> Open tickets only</label>
+            <label className="toggle"><input type="checkbox" checked={filters.reopenedOnly} onChange={event => setFilters(current => ({...current,reopenedOnly:event.target.checked}))}/> Reopened incidents only</label>
             <label className="toggle"><input type="checkbox" checked={filters.staleOnly} onChange={event => setFilters(current => ({...current, staleOnly: event.target.checked, status: event.target.checked && current.status === 'Resolved' ? '' : current.status}))} /> Needs follow-up</label>
             <label>Sort queue<select value={filters.sort} onChange={update(setFilters, 'sort')}><option value="newest">Newest first</option><option value="oldest">Oldest created first</option><option value="recent">Recently updated</option><option value="leastRecent">Least recently updated</option><option value="priority">Open and highest severity first</option></select></label>
             {Object.keys(defaults).some(key => filters[key] !== defaults[key]) && <button type="button" className="secondary" onClick={() => setFilters(defaults)}>Clear queue controls</button>}

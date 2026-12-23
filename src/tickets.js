@@ -197,3 +197,7 @@ export function filterByUpdateDate(tickets, from, to) {
     return (!from || day >= from) && (!to || day <= to)
   })
 }
+
+export function countReopens(ticket) {
+  return ticket.history.filter(entry => entry.action === 'Resolved → Investigating').length
+}

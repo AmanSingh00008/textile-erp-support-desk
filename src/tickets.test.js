@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, reviseTicket, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam, openBySeverity, waitingRequest } from './tickets.js'
-import { latestResolution, openAgeHours, followUpCount, filterByUpdateDate } from './tickets.js'
+import { latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -269,4 +269,14 @@ test('update range uses latest event date inclusive in UTC', () => {
  const updated=appendTicketNote(fresh(),'Shift checked.','2026-12-14T23:59:59Z')
  assert.deepEqual(filterByUpdateDate([fresh(),updated],'2026-12-14','2026-12-14'),[updated])
  assert.deepEqual(filterByUpdateDate([fresh(),updated],'','2026-12-13'),[fresh()])
+})
+
+test('reopen count tracks repeat incidents, excluding ordinary investigation transitions', () => {
+ let ticket=transitionTicket(fresh(),'Investigating','',time)
+ assert.equal(countReopens(ticket),0)
+ for(let i=0;i<2;i++) {
+  ticket=transitionTicket(ticket,'Resolved','Queue reset.',time)
+  ticket=transitionTicket(ticket,'Investigating','Issue returned.',time)
+ }
+ assert.equal(countReopens(ticket),2)
 })
