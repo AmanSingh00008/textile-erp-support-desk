@@ -208,3 +208,9 @@ export function resolutionDurationHours(ticket) {
   const elapsed = Date.parse(resolution.at) - Date.parse(ticket.history[0].at)
   return elapsed >= 0 && Number.isFinite(elapsed) ? elapsed / 3600000 : null
 }
+
+export function waitingAgeHours(ticket, now = Date.now()) {
+  const request = waitingRequest(ticket)
+  if (!request) return null
+  return Math.max(0, (now - Date.parse(request.at))/3600000)
+}

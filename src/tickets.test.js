@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, reviseTicket, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam, openBySeverity, waitingRequest } from './tickets.js'
-import { latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours } from './tickets.js'
+import { latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -288,4 +288,13 @@ test('resolution duration measures creation to latest closure only', () => {
  assert.equal(resolutionDurationHours(ticket),2.5)
  ticket=transitionTicket(ticket,'Investigating','Issue returned.','2026-12-13T15:00:00Z')
  assert.equal(resolutionDurationHours(ticket),null)
+})
+
+test('waiting age uses operator request rather than later support notes', () => {
+ let ticket=transitionTicket(fresh(),'Investigating','',time)
+ ticket=transitionTicket(ticket,'Waiting for operator','Need screenshot.','2026-12-13T13:00:00Z')
+ ticket=appendTicketNote(ticket,'Operator reminded.','2026-12-13T14:00:00Z')
+ assert.equal(waitingAgeHours(ticket,Date.parse('2026-12-13T15:00:00Z')),2)
+ ticket=transitionTicket(ticket,'Investigating','Screenshot provided.','2026-12-13T15:00:00Z')
+ assert.equal(waitingAgeHours(ticket),null)
 })
