@@ -186,3 +186,7 @@ export function openAgeHours(ticket, now = Date.now()) {
   if (ticket.status === 'Resolved') return null
   return Math.max(0, (now - Date.parse(ticket.history[0].at)) / 3600000)
 }
+
+export function followUpCount(tickets, now = Date.now()) {
+  return tickets.reduce((count, ticket) => count + Number(isStale(ticket, now)), 0)
+}

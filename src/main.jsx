@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount } from './tickets.js'
 import { downloadText, queueCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
@@ -167,6 +167,7 @@ function App() {
         <div><dt>Critical open</dt><dd>{kpis.critical}</dd></div>
         <div><dt>Waiting on operator</dt><dd>{kpis.waiting}</dd></div>
         <div><dt>Resolved</dt><dd>{kpis.resolved}</dd></div>
+        <div><dt>Needs follow-up</dt><dd><button type="button" className="secondary" onClick={() => setFilters({...defaults, staleOnly:true})}>{followUpCount(tickets, now)}</button></dd></div>
       </dl>
       {storageError && <p className="error" role="alert">Browser storage is unavailable. Changes will be lost on reload.</p>}
       <Status message={feedback} />

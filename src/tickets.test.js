@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, reviseTicket, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam, openBySeverity, waitingRequest } from './tickets.js'
-import { latestResolution, openAgeHours } from './tickets.js'
+import { latestResolution, openAgeHours, followUpCount } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
 const fields = { title: '  Roll label printer stalled ', details: ' A fictional lot cannot be printed. ', area: 'Dispatch', severity: 'Critical' }
@@ -257,4 +257,10 @@ test('open incident age is based on creation rather than latest note', () => {
   assert.equal(openAgeHours(ticket,Date.parse('2026-12-15T12:00:00Z')),48)
   assert.equal(openAgeHours(ticket,Date.parse(time)-1000),0)
   assert.equal(openAgeHours({...ticket,status:'Resolved'}),null)
+})
+
+test('follow-up count excludes resolved incidents and uses exact 24h boundary', () => {
+ const created=Date.parse(time)
+ assert.equal(followUpCount([fresh()],created+86400000-1),0)
+ assert.equal(followUpCount([fresh(),{...fresh(),status:'Resolved'}],created+86400000),1)
 })
