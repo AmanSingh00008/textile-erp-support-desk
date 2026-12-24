@@ -298,3 +298,5 @@ test('waiting age uses operator request rather than later support notes', () => 
  ticket=transitionTicket(ticket,'Investigating','Screenshot provided.','2026-12-13T15:00:00Z')
  assert.equal(waitingAgeHours(ticket),null)
 })
+
+test('normalizes width and composed Unicode in multi-term incident searches',()=>{const ticket={...fresh(),title:'Ｃafé label printer'};assert.deepEqual(filterTickets([ticket],{query:'cafe\u0301 printer'}),[ticket]);assert.deepEqual(filterTickets([ticket],{query:'café unknown'}),[])});

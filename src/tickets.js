@@ -66,9 +66,10 @@ export function assignTicket(ticket, team, at) {
 }
 
 export function filterTickets(tickets, { query = '', status = '', severity = '', area = '', team = '', searchHistory = false, createdFrom = '', createdTo = '', openOnly = false, staleOnly = false, now = Date.now() } = {}) {
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const normalize = value => value.normalize('NFKC').toLowerCase()
+  const terms = normalize(query).trim().split(/\s+/).filter(Boolean)
   return tickets.filter(ticket =>
-    terms.every(term => [ticket.id, ticket.title, ticket.details, ticket.area, ticket.status, ticket.severity, ticket.team || 'Unassigned', ...(searchHistory ? ticket.history.flatMap(entry => [entry.action, entry.note ?? '']) : [])].some(value => value.toLowerCase().includes(term))) &&
+    terms.every(term => [ticket.id, ticket.title, ticket.details, ticket.area, ticket.status, ticket.severity, ticket.team || 'Unassigned', ...(searchHistory ? ticket.history.flatMap(entry => [entry.action, entry.note ?? '']) : [])].some(value => normalize(value).includes(term))) &&
     (!createdFrom || new Date(ticket.history[0].at).toISOString().slice(0,10) >= createdFrom) &&
     (!createdTo || new Date(ticket.history[0].at).toISOString().slice(0,10) <= createdTo) &&
     (!staleOnly || isStale(ticket, now)) &&
