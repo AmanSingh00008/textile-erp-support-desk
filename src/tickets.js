@@ -239,3 +239,7 @@ export function firstInvestigationHours(ticket) {
   const elapsed=Date.parse(entry.at)-Date.parse(ticket.history[0].at);
   return Number.isFinite(elapsed)&&elapsed>=0?elapsed/3600000:null;
 }
+
+export function unresolvedUnassigned(tickets) {
+ return tickets.filter(ticket=>ticket.status!=='Resolved'&&!ticket.team);
+}

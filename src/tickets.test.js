@@ -318,3 +318,9 @@ test('first investigation measures initial acknowledgement and ignores later reo
  ticket=transitionTicket(ticket,'Investigating','Issue repeated.','2026-12-13T15:00:00Z');
  assert.equal(firstInvestigationHours(ticket),1.5);
 });
+
+import {unresolvedUnassigned} from './tickets.js'
+test('unassigned workload excludes resolved and assigned issues',()=> {
+ const ticket=fresh();
+ assert.deepEqual(unresolvedUnassigned([ticket,{...ticket,id:'2',team:'Service Desk'},{...ticket,id:'3',status:'Resolved'}]),[ticket]);
+});
