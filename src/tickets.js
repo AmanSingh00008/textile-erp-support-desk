@@ -232,3 +232,10 @@ export function waitingOverHours(ticket, hours, now = Date.now()) {
   const age = waitingAgeHours(ticket, now);
   return age !== null && age >= hours;
 }
+
+export function firstInvestigationHours(ticket) {
+  const entry = ticket.history.find(entry=>entry.action==='New → Investigating');
+  if (!entry) return null;
+  const elapsed=Date.parse(entry.at)-Date.parse(ticket.history[0].at);
+  return Number.isFinite(elapsed)&&elapsed>=0?elapsed/3600000:null;
+}

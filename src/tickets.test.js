@@ -309,3 +309,12 @@ test('oldest priority order first groups open high severity tickets then oldest'
 
 import {waitingOverHours} from './tickets.js'
 test('long-wait flag uses the operator request rather than subsequent support notes',()=>{const x=transitionTicket(transitionTicket(fresh(),'Investigating','',time),'Waiting for operator','Need the sample report',time);const later=appendTicketNote(x,'Still waiting for operator',new Date(Date.parse(time)+3600000).toISOString());assert.equal(waitingOverHours(later,24,Date.parse(time)+86400000),true);assert.equal(waitingOverHours(later,24,Date.parse(time)+86399999),false);assert.equal(waitingOverHours(fresh(),24,Date.parse(time)+86400000),false)});
+
+import {firstInvestigationHours} from './tickets.js'
+test('first investigation measures initial acknowledgement and ignores later reopens',()=> {
+ let ticket=fresh();assert.equal(firstInvestigationHours(ticket),null);
+ ticket=transitionTicket(ticket,'Investigating','','2026-12-13T13:30:00Z');
+ ticket=transitionTicket(ticket,'Resolved','Issue fixed.','2026-12-13T14:00:00Z');
+ ticket=transitionTicket(ticket,'Investigating','Issue repeated.','2026-12-13T15:00:00Z');
+ assert.equal(firstInvestigationHours(ticket),1.5);
+});
