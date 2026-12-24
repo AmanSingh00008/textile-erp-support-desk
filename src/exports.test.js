@@ -49,3 +49,6 @@ test('queue export explicitly labels both old and empty support assignments', ()
   for (const team of [undefined,'']) assert.ok(queueCsv([{...seedTickets[0],team}]).includes('"Unassigned"'))
   assert.ok(queueCsv([{...seedTickets[0],team:'Reporting'}]).includes('"Reporting"'))
 })
+
+import {resolutionCsv} from './exports.js'
+test('resolution metrics only export currently resolved cases and elapsed hours',()=>{const csv=resolutionCsv(seedTickets);assert.ok(csv.includes('"TX-102","Reporting","Medium","2026-12-11T14:15:00Z","2.75","0"'));assert.ok(!csv.includes('TX-103'));assert.equal(resolutionCsv([]).split('\r\n').length,2);});

@@ -1,4 +1,4 @@
-import { isValidTicket } from './tickets.js'
+import { isValidTicket, latestResolution, resolutionDurationHours, countReopens } from './tickets.js'
 
 const cell = value => {
   const raw = String(value ?? '')
@@ -51,4 +51,10 @@ export function historyCsv(tickets) {
   const rows = [['Ticket','Timestamp','Action','Note']]
   for (const ticket of tickets) for (const entry of ticket.history) rows.push([ticket.id,entry.at,entry.action,entry.note ?? ''])
   return rows.map(row => row.map(cell).join(',')).join('\r\n') + '\r\n'
+}
+
+export function resolutionCsv(tickets) {
+ const rows = [['Ticket','Area','Severity','Resolved at','Elapsed hours from creation','Reopens']];
+ for (const ticket of tickets) {const resolved=latestResolution(ticket);if(!resolved) continue;const hours=resolutionDurationHours(ticket);rows.push([ticket.id,ticket.area,ticket.severity,resolved.at,hours===null?'':hours.toFixed(2),countReopens(ticket)]);}
+ return rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
 }

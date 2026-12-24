@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours } from './tickets.js'
-import { downloadText, queueCsv, historyCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
+import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
@@ -231,6 +231,7 @@ function App() {
             {Object.keys(defaults).some(key => filters[key] !== defaults[key]) && <button type="button" className="secondary" onClick={() => setFilters(defaults)}>Clear queue controls</button>}
             <button type="button" className="secondary" disabled={!shown.length} onClick={() => downloadText('erp-queue.csv', queueCsv(shown), 'text/csv;charset=utf-8')}>Download filtered CSV</button>
             <button type="button" className="secondary" disabled={!shown.length} onClick={() => downloadText('erp-history.csv', historyCsv(shown), 'text/csv;charset=utf-8')}>Download filtered incident history CSV</button>
+            <button type="button" className="secondary" disabled={!shown.some(ticket=>latestResolution(ticket))} onClick={()=>downloadText("erp-resolutions.csv",resolutionCsv(shown),"text/csv;charset=utf-8")}>Download visible resolution metrics CSV</button>
             <p className="subtle count" role="status">{shown.length} of {tickets.length} tickets</p>
           </div>
           {shown.length ? shown.map(ticket => <Ticket key={ticket.id} ticket={ticket} onAdvance={advance} now={now} />) : <p className="surface">{tickets.length ? 'No tickets match these filters.' : 'No tickets yet. Log a fictional issue to get started.'}</p>}
