@@ -243,3 +243,11 @@ export function firstInvestigationHours(ticket) {
 export function unresolvedUnassigned(tickets) {
  return tickets.filter(ticket=>ticket.status!=='Resolved'&&!ticket.team);
 }
+
+export function adjustDateRange(filters, key, value) {
+  const from=key.endsWith('From') ? key : key.replace(/To$/,'From');
+  const to=key.endsWith('To') ? key : key.replace(/From$/,'To');
+  const next={...filters,[key]:value};
+  if(next[from]&&next[to]&&next[from]>next[to]) next[key===from?to:from]='';
+  return next;
+}

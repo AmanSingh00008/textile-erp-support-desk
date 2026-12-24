@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange } from './tickets.js'
 import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
@@ -221,8 +221,8 @@ function App() {
               <label>Severity<select value={filters.severity} onChange={update(setFilters, 'severity')}><option value="">All severities</option>{SEVERITIES.map(severity => <option key={severity}>{severity}</option>)}</select></label>
               <label>Created from (UTC)<input type="date" value={filters.createdFrom} max={filters.createdTo || undefined} onChange={event => setFilters(current => ({...current, createdFrom:event.target.value, createdTo: current.createdTo && event.target.value > current.createdTo ? '' : current.createdTo}))} /></label>
               <label>Created through (UTC)<input type="date" value={filters.createdTo} min={filters.createdFrom || undefined} onChange={event => setFilters(current => ({...current, createdTo:event.target.value, createdFrom: event.target.value && current.createdFrom > event.target.value ? '' : current.createdFrom}))} /></label>
-            <label>Updated from (UTC)<input type="date" value={filters.updatedFrom} max={filters.updatedTo || undefined} onChange={update(setFilters, 'updatedFrom')} /></label>
-              <label>Updated through (UTC)<input type="date" value={filters.updatedTo} min={filters.updatedFrom || undefined} onChange={update(setFilters, 'updatedTo')} /></label>
+            <label>Updated from (UTC)<input type="date" value={filters.updatedFrom} max={filters.updatedTo || undefined} onChange={event=>setFilters(current=>adjustDateRange(current,'updatedFrom',event.target.value))} /></label>
+              <label>Updated through (UTC)<input type="date" value={filters.updatedTo} min={filters.updatedFrom || undefined} onChange={event=>setFilters(current=>adjustDateRange(current,'updatedTo',event.target.value))} /></label>
             </div>
             <label className="toggle"><input type="checkbox" checked={filters.searchHistory} onChange={event => setFilters(current => ({...current, searchHistory: event.target.checked}))} /> Include incident history in search</label>
             <label className="toggle"><input type="checkbox" checked={filters.openOnly} onChange={event => setFilters(current => ({...current, openOnly: event.target.checked, status: event.target.checked && current.status === 'Resolved' ? '' : current.status}))} /> Open tickets only</label>

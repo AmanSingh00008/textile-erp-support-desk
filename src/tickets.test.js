@@ -324,3 +324,11 @@ test('unassigned workload excludes resolved and assigned issues',()=> {
  const ticket=fresh();
  assert.deepEqual(unresolvedUnassigned([ticket,{...ticket,id:'2',team:'Service Desk'},{...ticket,id:'3',status:'Resolved'}]),[ticket]);
 });
+
+import {adjustDateRange} from './tickets.js'
+test('editing either date endpoint clears only the contradictory range endpoint',()=> {
+ const filters={createdFrom:'2026-12-10',createdTo:'2026-12-14',updatedFrom:'2026-12-11',updatedTo:'2026-12-12'};
+ assert.deepEqual(adjustDateRange(filters,'updatedFrom','2026-12-13'),{...filters,updatedFrom:'2026-12-13',updatedTo:''});
+ assert.deepEqual(adjustDateRange(filters,'createdTo','2026-12-09'),{...filters,createdFrom:'',createdTo:'2026-12-09'});
+ assert.deepEqual(adjustDateRange(filters,'createdTo','2026-12-10'),{...filters,createdTo:'2026-12-10'});
+});
