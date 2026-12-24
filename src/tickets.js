@@ -223,3 +223,7 @@ export function countByStatus(tickets) {
   for (const ticket of tickets) if (STATES.includes(ticket.status)) counts[ticket.status]++;
   return counts;
 }
+
+export function prioritizeOldestTickets(tickets) {
+  return [...tickets].sort((a,b)=>Number(a.status==='Resolved')-Number(b.status==='Resolved') || SEVERITIES.indexOf(b.severity)-SEVERITIES.indexOf(a.severity) || Date.parse(a.history[0].at)-Date.parse(b.history[0].at));
+}

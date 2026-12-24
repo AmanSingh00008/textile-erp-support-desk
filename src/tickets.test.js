@@ -303,3 +303,6 @@ test('normalizes width and composed Unicode in multi-term incident searches',()=
 
 import {countByStatus} from './tickets.js'
 test('status workload includes each workflow state and zeros',()=>{assert.deepEqual(countByStatus([fresh(),...seedTickets]),{'New':2,'Investigating':1,'Waiting for operator':0,'Resolved':1});});
+
+import {prioritizeOldestTickets} from './tickets.js'
+test('oldest priority order first groups open high severity tickets then oldest',()=>{const a=fresh(),b={...a,id:'b',history:[{at:'2026-01-01',action:'Ticket created'}]},c={...b,id:'c',status:'Resolved'};assert.deepEqual(prioritizeOldestTickets([a,b,c]).map(x=>x.id),['b',a.id,'c']);});
