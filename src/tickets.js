@@ -227,3 +227,8 @@ export function countByStatus(tickets) {
 export function prioritizeOldestTickets(tickets) {
   return [...tickets].sort((a,b)=>Number(a.status==='Resolved')-Number(b.status==='Resolved') || SEVERITIES.indexOf(b.severity)-SEVERITIES.indexOf(a.severity) || Date.parse(a.history[0].at)-Date.parse(b.history[0].at));
 }
+
+export function waitingOverHours(ticket, hours, now = Date.now()) {
+  const age = waitingAgeHours(ticket, now);
+  return age !== null && age >= hours;
+}

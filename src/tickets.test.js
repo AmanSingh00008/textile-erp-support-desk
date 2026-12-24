@@ -306,3 +306,6 @@ test('status workload includes each workflow state and zeros',()=>{assert.deepEq
 
 import {prioritizeOldestTickets} from './tickets.js'
 test('oldest priority order first groups open high severity tickets then oldest',()=>{const a=fresh(),b={...a,id:'b',history:[{at:'2026-01-01',action:'Ticket created'}]},c={...b,id:'c',status:'Resolved'};assert.deepEqual(prioritizeOldestTickets([a,b,c]).map(x=>x.id),['b',a.id,'c']);});
+
+import {waitingOverHours} from './tickets.js'
+test('long-wait flag uses the operator request rather than subsequent support notes',()=>{const x=transitionTicket(transitionTicket(fresh(),'Investigating','',time),'Waiting for operator','Need the sample report',time);const later=appendTicketNote(x,'Still waiting for operator',new Date(Date.parse(time)+3600000).toISOString());assert.equal(waitingOverHours(later,24,Date.parse(time)+86400000),true);assert.equal(waitingOverHours(later,24,Date.parse(time)+86399999),false);assert.equal(waitingOverHours(fresh(),24,Date.parse(time)+86400000),false)});

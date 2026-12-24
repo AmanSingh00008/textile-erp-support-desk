@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours } from './tickets.js'
 import { downloadText, queueCsv, historyCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
-const defaults = { query: '', status: '', severity: '', area: '', team: '', searchHistory: false, createdFrom: '', createdTo: '', updatedFrom: '', updatedTo: '', reopenedOnly: false, openOnly: false, staleOnly: false, sort: 'newest' }
+const defaults = { query: '', status: '', severity: '', area: '', team: '', searchHistory: false, createdFrom: '', createdTo: '', updatedFrom: '', updatedTo: '', reopenedOnly: false, longWaitingOnly:false, openOnly: false, staleOnly: false, sort: 'newest' }
 function Status({ message }) {
   return <div className="feedback" role="status">{message}</div>
 }
@@ -156,7 +156,7 @@ function App() {
   }, [])
   const additions = incoming ? missingTickets(tickets,incoming).length : 0
   const kpis = summarize(tickets)
-  const filtered = filterByUpdateDate(filterTickets(tickets, { ...filters, now }), filters.updatedFrom, filters.updatedTo).filter(ticket => !filters.reopenedOnly || countReopens(ticket) > 0)
+  const filtered = filterByUpdateDate(filterTickets(tickets, { ...filters, now }), filters.updatedFrom, filters.updatedTo).filter(ticket => (!filters.reopenedOnly || countReopens(ticket) > 0) && (!filters.longWaitingOnly || waitingOverHours(ticket,24,now)))
   const shown = filters.sort === 'priorityOldest' ? prioritizeOldestTickets(filtered) : filters.sort === 'priority' ? prioritizeTickets(filtered) : ['recent', 'leastRecent'].includes(filters.sort) ? mostRecentlyUpdated(filtered, filters.sort === 'leastRecent') : sortByCreated(filtered, filters.sort === 'oldest')
   const update = (setter, name) => event => setter(current => ({ ...current, [name]: event.target.value }))
   return <>
@@ -224,6 +224,7 @@ function App() {
             </div>
             <label className="toggle"><input type="checkbox" checked={filters.searchHistory} onChange={event => setFilters(current => ({...current, searchHistory: event.target.checked}))} /> Include incident history in search</label>
             <label className="toggle"><input type="checkbox" checked={filters.openOnly} onChange={event => setFilters(current => ({...current, openOnly: event.target.checked, status: event.target.checked && current.status === 'Resolved' ? '' : current.status}))} /> Open tickets only</label>
+            <label className="toggle"><input type="checkbox" checked={filters.longWaitingOnly} onChange={event=>setFilters(current=>({...current,longWaitingOnly:event.target.checked,status:event.target.checked?"":current.status}))}/> Waiting on operator for at least 24 hours</label>
             <label className="toggle"><input type="checkbox" checked={filters.reopenedOnly} onChange={event => setFilters(current => ({...current,reopenedOnly:event.target.checked}))}/> Reopened incidents only</label>
             <label className="toggle"><input type="checkbox" checked={filters.staleOnly} onChange={event => setFilters(current => ({...current, staleOnly: event.target.checked, status: event.target.checked && current.status === 'Resolved' ? '' : current.status}))} /> Needs follow-up</label>
             <label>Sort queue<select value={filters.sort} onChange={update(setFilters, 'sort')}><option value="newest">Newest first</option><option value="oldest">Oldest created first</option><option value="recent">Recently updated</option><option value="leastRecent">Least recently updated</option><option value="priority">Open and highest severity first</option><option value="priorityOldest">Highest severity, oldest first</option></select></label>
