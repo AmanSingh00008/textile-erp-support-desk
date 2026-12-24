@@ -217,3 +217,9 @@ export function waitingAgeHours(ticket, now = Date.now()) {
   if (!request) return null
   return Math.max(0, (now - Date.parse(request.at))/3600000)
 }
+
+export function countByStatus(tickets) {
+  const counts = Object.fromEntries(STATES.map(status=>[status,0]));
+  for (const ticket of tickets) if (STATES.includes(ticket.status)) counts[ticket.status]++;
+  return counts;
+}

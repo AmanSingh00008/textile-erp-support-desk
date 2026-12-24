@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus } from './tickets.js'
 import { downloadText, queueCsv, historyCsv, makeBackup, parseBackup, missingTickets } from './exports.js'
 import './style.css'
 
@@ -199,6 +199,7 @@ function App() {
               <button type="button" className="secondary" onClick={() => setIncoming(null)}>Cancel import</button>
             </div>}
           </div>
+          <details className="surface workload"><summary>Tickets by status</summary><ul>{Object.entries(countByStatus(tickets)).map(([status,count])=><li key={status}><button type="button" className="secondary" onClick={()=>setFilters({...defaults,status})}>{status}: {count}</button></li>)}</ul></details>
           <details className="surface workload"><summary>Open tickets by plant area</summary>
             <ul>{Object.entries(openByArea(tickets)).map(([area, count]) => <li key={area}><button type="button" className="secondary" onClick={() => setFilters({...defaults, area, openOnly:true})}>{area}: {count}</button></li>)}</ul>
           </details>

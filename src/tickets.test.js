@@ -300,3 +300,6 @@ test('waiting age uses operator request rather than later support notes', () => 
 })
 
 test('normalizes width and composed Unicode in multi-term incident searches',()=>{const ticket={...fresh(),title:'Ｃafé label printer'};assert.deepEqual(filterTickets([ticket],{query:'cafe\u0301 printer'}),[ticket]);assert.deepEqual(filterTickets([ticket],{query:'café unknown'}),[])});
+
+import {countByStatus} from './tickets.js'
+test('status workload includes each workflow state and zeros',()=>{assert.deepEqual(countByStatus([fresh(),...seedTickets]),{'New':2,'Investigating':1,'Waiting for operator':0,'Resolved':1});});
