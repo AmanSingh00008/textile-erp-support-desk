@@ -332,3 +332,13 @@ test('editing either date endpoint clears only the contradictory range endpoint'
  assert.deepEqual(adjustDateRange(filters,'createdTo','2026-12-09'),{...filters,createdFrom:'',createdTo:'2026-12-09'});
  assert.deepEqual(adjustDateRange(filters,'createdTo','2026-12-10'),{...filters,createdTo:'2026-12-10'});
 });
+
+test('queue flags clear conflicting status and expose only compatible choices', async () => {
+  const {toggleQueueFlag, availableQueueStatuses} = await import('./tickets.js');
+  assert.deepEqual(toggleQueueFlag({status:'Investigating'},'longWaitingOnly',true),{status:'',longWaitingOnly:true});
+  assert.equal(toggleQueueFlag({status:'Waiting for operator'},'longWaitingOnly',true).status,'Waiting for operator');
+  assert.deepEqual(availableQueueStatuses({longWaitingOnly:true,openOnly:true}),['Waiting for operator']);
+  assert.equal(toggleQueueFlag({status:'Resolved'},'staleOnly',true).status,'');
+  assert.ok(!availableQueueStatuses({openOnly:true}).includes('Resolved'));
+  assert.ok(availableQueueStatuses({}).includes('Resolved'));
+});

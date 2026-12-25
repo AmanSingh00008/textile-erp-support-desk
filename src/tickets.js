@@ -251,3 +251,16 @@ export function adjustDateRange(filters, key, value) {
   if(next[from]&&next[to]&&next[from]>next[to]) next[key===from?to:from]='';
   return next;
 }
+
+// Queue views that imply a specific status cannot keep a contradictory hidden filter.
+export function toggleQueueFlag(filters, key, enabled) {
+  const next = {...filters, [key]:enabled};
+  if (enabled && key === 'longWaitingOnly' && next.status !== 'Waiting for operator') next.status = '';
+  if (enabled && ['openOnly','staleOnly'].includes(key) && next.status === 'Resolved') next.status = '';
+  return next;
+}
+export function availableQueueStatuses(filters) {
+  if (filters.longWaitingOnly) return ['Waiting for operator'];
+  if (filters.openOnly || filters.staleOnly) return STATES.filter(status => status !== 'Resolved');
+  return STATES;
+}
