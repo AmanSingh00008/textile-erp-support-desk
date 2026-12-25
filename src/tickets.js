@@ -172,23 +172,28 @@ export function hasValidWorkflow(ticket) {
   return ticket.status === status
 }
 
-export function loadTickets(storage, fallback) {
+export function restoreTickets(storage, fallback) {
   try {
     const raw = storage.getItem(STORAGE_KEY)
-    if (raw === null) return fallback
+    if (raw == null) return {tickets:fallback, canSave:true}
     const tickets = JSON.parse(raw)
-    if (!Array.isArray(tickets)) return fallback
-    const valid = tickets.filter(isValidTicket)
-    if (tickets.length && !valid.length) return fallback
-    const seen = new Set()
-    return valid.filter(ticket => {
-      if (seen.has(ticket.id)) return false
-      seen.add(ticket.id)
-      return true
-    })
-  } catch {
-    return fallback
-  }
+    if (Array.isArray(tickets)) {
+      const seen = new Set()
+      const valid = tickets.filter(ticket => {
+        if (!hasValidWorkflow(ticket) || seen.has(ticket.id)) return false
+        seen.add(ticket.id)
+        return true
+      })
+      if (valid.length === tickets.length) return {tickets:valid, canSave:true}
+      // Let operators inspect valid records without replacing the damaged original.
+      return {tickets:valid.length ? valid : fallback, canSave:false}
+    }
+  } catch { /* Keep corrupted or inaccessible originals untouched. */ }
+  return {tickets:fallback, canSave:false}
+}
+
+export function loadTickets(storage, fallback) {
+  return restoreTickets(storage, fallback).tickets
 }
 
 const sample = (id, title, details, area, severity, at) => createTicket({ title, details, area, severity }, { id, at })

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, summarize, seedTickets, appendTicketNote, reviseTicket, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam, openBySeverity, waitingRequest } from './tickets.js'
+import { STORAGE_KEY, createTicket, transitionTicket, filterTickets, prioritizeTickets, loadTickets, restoreTickets, summarize, seedTickets, appendTicketNote, reviseTicket, rerouteTicket, assignTicket, mostRecentlyUpdated, sortByCreated, isStale, openByArea, openByTeam, openBySeverity, waitingRequest } from './tickets.js'
 import { latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours } from './tickets.js'
 
 const time = '2026-12-13T12:00:00Z'
@@ -351,3 +351,16 @@ test('first-investigation backlog counts new incidents at threshold, not active 
   assert.equal(waitingForInvestigation(transitionTicket(fresh(),'Investigating','',time),now),false);
   assert.equal(toggleQueueFlag({status:'New',investigationBacklogOnly:true},'longWaitingOnly',true).investigationBacklogOnly,false);
 });
+
+test('local restore preserves the original by disabling saves on damaged or duplicate values', () => {
+ const t=fresh()
+ const other={...t,id:'TX-OTHER'}
+ const store=value=>({getItem:()=>value,setItem:()=>assert.fail('Restore must not write')})
+ assert.deepEqual(restoreTickets(store(JSON.stringify([t,other])),seedTickets),{tickets:[t,other],canSave:true})
+ for (const damaged of [{...other,status:'Resolved'},{id:'incomplete'},{...t,title:'Duplicate ticket ID'}]) {
+   assert.deepEqual(restoreTickets(store(JSON.stringify([t,damaged])),seedTickets),{tickets:[t],canSave:false})
+ }
+ assert.deepEqual(restoreTickets(store('[]'),seedTickets),{tickets:[],canSave:true})
+ assert.deepEqual(restoreTickets(store('{'),seedTickets),{tickets:seedTickets,canSave:false})
+ assert.deepEqual(restoreTickets(store(null),seedTickets),{tickets:seedTickets,canSave:true})
+})

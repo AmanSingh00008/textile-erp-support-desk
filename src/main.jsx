@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, loadTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, availableQueueStatuses, waitingForInvestigation } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, availableQueueStatuses, waitingForInvestigation } from './tickets.js'
 import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, missingTickets, investigationCsv } from './exports.js'
 import './style.css'
 
@@ -95,7 +95,8 @@ function Ticket({ ticket, onAdvance, now }) {
   </article>
 }
 function App() {
-  const [tickets, setTickets] = useState(() => loadTickets({ getItem: key => window.localStorage.getItem(key) }, seedTickets))
+  const [restored] = useState(() => restoreTickets({ getItem: key => window.localStorage.getItem(key) }, seedTickets))
+  const [tickets, setTickets] = useState(restored.tickets)
   const [form, setForm] = useState(emptyForm)
   const [now, setNow] = useState(Date.now)
   const [filters, setFilters] = useState(defaults)
@@ -106,13 +107,14 @@ function App() {
   const [readingBackup, setReadingBackup] = useState(false)
   const [storageError, setStorageError] = useState(false)
   useEffect(() => {
+    if (!restored.canSave) return
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets))
       setStorageError(false)
     } catch {
       setStorageError(true)
     }
-  }, [tickets])
+  }, [tickets, restored.canSave])
   function add(event) {
     event.preventDefault()
     try {
@@ -172,6 +174,7 @@ function App() {
         <div><dt>New incidents ≥4h</dt><dd><button type="button" className="secondary" onClick={()=>setFilters({...defaults,investigationBacklogOnly:true,status:"New",sort:"oldest"})}>{tickets.filter(ticket=>waitingForInvestigation(ticket,now)).length}</button></dd></div>
         <div><dt>Needs follow-up</dt><dd><button type="button" className="secondary" onClick={() => setFilters({...defaults, staleOnly:true})}>{followUpCount(tickets, now)}</button></dd></div>
       </dl>
+      {!restored.canSave && <p className="error" role="alert">Some saved tickets could not be restored safely. The original browser data is unchanged; updates in this session will not be saved. Export the visible recovered records if needed.</p>}
       {storageError && <p className="error" role="alert">Browser storage is unavailable. Changes will be lost on reload.</p>}
       <Status message={feedback} />
       <div className="columns">
