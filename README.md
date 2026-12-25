@@ -32,7 +32,7 @@ The UI uses React state and native form controls; `src/tickets.js` owns the stat
 5. Preview the JSON in a separate browser profile. Confirm that import adds missing IDs only and does not overwrite tickets with the same ID. Cancel if the preview differs from what you expected.
 6. Resume the investigation, resolve it with a note, and reload. Confirm the status, assignment and history remain available.
 
-All ticket records stay in the current browser unless someone downloads and shares a file.
+All ticket records stay in the current browser unless someone downloads and shares a file. Before saving, the app checks that storage still matches the previously read value. If another tab changed it, later local updates remain unsaved rather than overwriting that tab’s records. Export your local session before reloading if needed. This is best-effort conflict detection, not atomic multi-user locking.
 Use only synthetic data. The 24-hour follow-up flag is a demo rule, not a service-level guarantee.
 
 ## Practice challenge

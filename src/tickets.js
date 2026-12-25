@@ -175,7 +175,7 @@ export function hasValidWorkflow(ticket) {
 export function restoreTickets(storage, fallback) {
   try {
     const raw = storage.getItem(STORAGE_KEY)
-    if (raw == null) return {tickets:fallback, canSave:true}
+    if (raw == null) return {tickets:fallback, canSave:true, raw:null}
     const tickets = JSON.parse(raw)
     if (Array.isArray(tickets)) {
       const seen = new Set()
@@ -184,7 +184,7 @@ export function restoreTickets(storage, fallback) {
         seen.add(ticket.id)
         return true
       })
-      if (valid.length === tickets.length) return {tickets:valid, canSave:true}
+      if (valid.length === tickets.length) return {tickets:valid, canSave:true, raw}
       // Let operators inspect valid records without replacing the damaged original.
       return {tickets:valid.length ? valid : fallback, canSave:false}
     }
@@ -300,4 +300,17 @@ export function availableQueueStatuses(filters) {
 
 export function waitingForInvestigation(ticket, now=Date.now(), minimumHours=4) {
   return ticket.status === 'New' && openAgeHours(ticket, now) >= minimumHours;
+}
+
+// Prevent a stale tab from knowingly replacing another tab's saved data.
+// localStorage does not offer an atomic compare-and-set; this is best effort.
+export function persistTicketsIfUnchanged(storage, expectedRaw, tickets) {
+  try {
+    if (storage.getItem(STORAGE_KEY) !== expectedRaw) return { status: 'conflict' };
+    const raw = JSON.stringify(tickets);
+    storage.setItem(STORAGE_KEY, raw);
+    return { status: 'saved', raw };
+  } catch {
+    return { status: 'unavailable' };
+  }
 }

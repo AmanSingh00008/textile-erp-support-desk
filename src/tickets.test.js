@@ -356,11 +356,32 @@ test('local restore preserves the original by disabling saves on damaged or dupl
  const t=fresh()
  const other={...t,id:'TX-OTHER'}
  const store=value=>({getItem:()=>value,setItem:()=>assert.fail('Restore must not write')})
- assert.deepEqual(restoreTickets(store(JSON.stringify([t,other])),seedTickets),{tickets:[t,other],canSave:true})
+ assert.deepEqual(restoreTickets(store(JSON.stringify([t,other])),seedTickets),{tickets:[t,other],canSave:true,raw:JSON.stringify([t,other])})
  for (const damaged of [{...other,status:'Resolved'},{id:'incomplete'},{...t,title:'Duplicate ticket ID'}]) {
    assert.deepEqual(restoreTickets(store(JSON.stringify([t,damaged])),seedTickets),{tickets:[t],canSave:false})
  }
- assert.deepEqual(restoreTickets(store('[]'),seedTickets),{tickets:[],canSave:true})
+ assert.deepEqual(restoreTickets(store('[]'),seedTickets),{tickets:[],canSave:true,raw:'[]'})
  assert.deepEqual(restoreTickets(store('{'),seedTickets),{tickets:seedTickets,canSave:false})
- assert.deepEqual(restoreTickets(store(null),seedTickets),{tickets:seedTickets,canSave:true})
+ assert.deepEqual(restoreTickets(store(null),seedTickets),{tickets:seedTickets,canSave:true,raw:null})
 })
+
+import { persistTicketsIfUnchanged } from './tickets.js';
+
+test('guarded persistence preserves other tabs and advances the expected saved snapshot', () => {
+  let raw = null;
+  const storage = { getItem: () => raw, setItem: (key, value) => { raw = value; } };
+  const initial = [fresh()];
+  const first = persistTicketsIfUnchanged(storage, null, initial);
+  assert.equal(first.status, 'saved');
+  assert.equal(first.raw, raw);
+  const changed = [transitionTicket(fresh(), 'Investigating', '', time)];
+  const second = persistTicketsIfUnchanged(storage, first.raw, changed);
+  assert.equal(second.status, 'saved');
+  assert.notEqual(second.raw, first.raw);
+  assert.deepEqual(persistTicketsIfUnchanged(storage, first.raw, initial), { status: 'conflict' });
+  assert.equal(raw, second.raw);
+  raw = null; // Another tab reset the demo.
+  assert.deepEqual(persistTicketsIfUnchanged(storage, second.raw, changed), { status: 'conflict' });
+  assert.equal(raw, null);
+  assert.deepEqual(persistTicketsIfUnchanged({getItem:()=>null,setItem:()=>{throw Error('quota')}}, null, initial), {status:'unavailable'});
+});

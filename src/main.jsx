@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, STORAGE_KEY, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, availableQueueStatuses, waitingForInvestigation } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, availableQueueStatuses, waitingForInvestigation } from './tickets.js'
 import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, missingTickets, investigationCsv } from './exports.js'
 import './style.css'
 
@@ -105,15 +105,23 @@ function App() {
   const [importError, setImportError] = useState('')
   const [incoming, setIncoming] = useState(null)
   const [readingBackup, setReadingBackup] = useState(false)
-  const [storageError, setStorageError] = useState(false)
+  const [storageError, setStorageError] = useState('')
+  const expectedStorage = useRef(restored.raw)
+  const storageConflict = useRef(false)
+  const initialOrSaved = useRef(restored.tickets)
   useEffect(() => {
-    if (!restored.canSave) return
+    if (!restored.canSave || storageConflict.current || tickets === initialOrSaved.current) return
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets))
-      setStorageError(false)
-    } catch {
-      setStorageError(true)
-    }
+      const result = persistTicketsIfUnchanged(window.localStorage, expectedStorage.current, tickets)
+      if (result.status === 'conflict') {
+        storageConflict.current = true
+        setStorageError('conflict')
+      } else if (result.status === 'saved') {
+        expectedStorage.current = result.raw
+        initialOrSaved.current = tickets
+        setStorageError('')
+      } else setStorageError('unavailable')
+    } catch { setStorageError('unavailable') }
   }, [tickets, restored.canSave])
   function add(event) {
     event.preventDefault()
@@ -175,7 +183,8 @@ function App() {
         <div><dt>Needs follow-up</dt><dd><button type="button" className="secondary" onClick={() => setFilters({...defaults, staleOnly:true})}>{followUpCount(tickets, now)}</button></dd></div>
       </dl>
       {!restored.canSave && <p className="error" role="alert">Some saved tickets could not be restored safely. The original browser data is unchanged; updates in this session will not be saved. Export the visible recovered records if needed.</p>}
-      {storageError && <p className="error" role="alert">Browser storage is unavailable. Changes will be lost on reload.</p>}
+      {storageError === 'conflict' && <p className="error" role="alert">Saved tickets changed in another tab. This session will not overwrite them. Export your unsaved tickets if needed, then reload to use the latest saved records.</p>}
+      {storageError === 'unavailable' && <p className="error" role="alert">Browser storage is unavailable. Changes will be lost on reload.</p>}
       <Status message={feedback} />
       <div className="columns">
         <section aria-labelledby="new-title" className="surface new">
