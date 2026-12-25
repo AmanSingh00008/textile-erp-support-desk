@@ -335,10 +335,19 @@ test('editing either date endpoint clears only the contradictory range endpoint'
 
 test('queue flags clear conflicting status and expose only compatible choices', async () => {
   const {toggleQueueFlag, availableQueueStatuses} = await import('./tickets.js');
-  assert.deepEqual(toggleQueueFlag({status:'Investigating'},'longWaitingOnly',true),{status:'',longWaitingOnly:true});
+  assert.deepEqual(toggleQueueFlag({status:'Investigating'},'longWaitingOnly',true),{status:'',longWaitingOnly:true,investigationBacklogOnly:false});
   assert.equal(toggleQueueFlag({status:'Waiting for operator'},'longWaitingOnly',true).status,'Waiting for operator');
   assert.deepEqual(availableQueueStatuses({longWaitingOnly:true,openOnly:true}),['Waiting for operator']);
   assert.equal(toggleQueueFlag({status:'Resolved'},'staleOnly',true).status,'');
   assert.ok(!availableQueueStatuses({openOnly:true}).includes('Resolved'));
   assert.ok(availableQueueStatuses({}).includes('Resolved'));
+});
+
+test('first-investigation backlog counts new incidents at threshold, not active or resolved ones', async () => {
+  const {waitingForInvestigation,toggleQueueFlag} = await import('./tickets.js');
+  const now = Date.parse(time)+4*3600000;
+  assert.equal(waitingForInvestigation(fresh(),now),true);
+  assert.equal(waitingForInvestigation(fresh(),now-1),false);
+  assert.equal(waitingForInvestigation(transitionTicket(fresh(),'Investigating','',time),now),false);
+  assert.equal(toggleQueueFlag({status:'New',investigationBacklogOnly:true},'longWaitingOnly',true).investigationBacklogOnly,false);
 });
