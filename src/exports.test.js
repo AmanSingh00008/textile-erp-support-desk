@@ -52,3 +52,13 @@ test('queue export explicitly labels both old and empty support assignments', ()
 
 import {resolutionCsv} from './exports.js'
 test('resolution metrics only export currently resolved cases and elapsed hours',()=>{const csv=resolutionCsv(seedTickets);assert.ok(csv.includes('"TX-102","Reporting","Medium","2026-12-11T14:15:00Z","2.75","0"'));assert.ok(!csv.includes('TX-103'));assert.equal(resolutionCsv([]).split('\r\n').length,2);});
+
+test('first investigation CSV includes pending tickets and exact elapsed hours without issue text', async () => {
+  const {investigationCsv}=await import('./exports.js');
+  const ticket={id:'TX-X',area:'Dispatch',severity:'High',title:'private title',details:'private details',history:[{at:'2026-12-12T08:00:00Z',action:'Ticket created'}]};
+  const started={...ticket,id:'TX-Y',history:[...ticket.history,{at:'2026-12-12T09:30:00Z',action:'New → Investigating',note:'private note'}]};
+  const csv=investigationCsv([ticket,started]);
+  assert.match(csv, /"TX-X","Dispatch","High","2026-12-12T08:00:00Z","",""/);
+  assert.match(csv, /"TX-Y","Dispatch","High","2026-12-12T08:00:00Z","2026-12-12T09:30:00Z","1.50"/);
+  assert.doesNotMatch(csv,/private/);
+});

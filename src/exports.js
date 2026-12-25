@@ -1,4 +1,4 @@
-import { isValidTicket, latestResolution, resolutionDurationHours, countReopens } from './tickets.js'
+import { isValidTicket, latestResolution, resolutionDurationHours, countReopens, firstInvestigationHours } from './tickets.js'
 
 const cell = value => {
   const raw = String(value ?? '')
@@ -57,4 +57,14 @@ export function resolutionCsv(tickets) {
  const rows = [['Ticket','Area','Severity','Resolved at','Elapsed hours from creation','Reopens']];
  for (const ticket of tickets) {const resolved=latestResolution(ticket);if(!resolved) continue;const hours=resolutionDurationHours(ticket);rows.push([ticket.id,ticket.area,ticket.severity,resolved.at,hours===null?'':hours.toFixed(2),countReopens(ticket)]);}
  return rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+}
+
+export function investigationCsv(tickets) {
+  const rows = [['Ticket','Area','Severity','Created','First investigation','Elapsed hours']];
+  for (const ticket of tickets) {
+    const first = ticket.history.find(entry=>entry.action==='New → Investigating');
+    const hours = firstInvestigationHours(ticket);
+    rows.push([ticket.id,ticket.area,ticket.severity,ticket.history[0].at,hours===null?'':first.at,hours===null?'':hours.toFixed(2)]);
+  }
+  return rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
 }
