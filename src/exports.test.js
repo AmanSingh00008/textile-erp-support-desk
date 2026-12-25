@@ -62,3 +62,18 @@ test('first investigation CSV includes pending tickets and exact elapsed hours w
   assert.match(csv, /"TX-Y","Dispatch","High","2026-12-12T08:00:00Z","2026-12-12T09:30:00Z","1.50"/);
   assert.doesNotMatch(csv,/private/);
 });
+
+test('backup import replays the workflow and checks required notes', () => {
+ const cases = [
+   {...seedTickets[0], status:'Resolved'},
+   {...seedTickets[0], history:[{...seedTickets[0].history[0],action:'Support note added'}]},
+   {...seedTickets[0], status:'Resolved', history:[...seedTickets[0].history,{at:'2026-12-13T12:00:00Z',action:'New → Resolved',note:'Invalid skip'}]},
+   {...seedTickets[1], status:'Waiting for operator',history:[...seedTickets[1].history,{at:'2026-12-13T12:00:00Z',action:'Investigating → Waiting for operator',note:'  '}]},
+   {...seedTickets[2], history:seedTickets[2].history.map((e,i)=>i===2?{...e,note:'abc'}:e)},
+   {...seedTickets[2], history:[...seedTickets[2].history,{at:'2026-12-13T12:00:00Z',action:'Ticket created'}]}
+ ];
+ for (const ticket of cases) assert.throws(()=>parseBackup(makeBackup([ticket])),/invalid workflow history/)
+ const waiting={...seedTickets[1],status:'Waiting for operator',history:[...seedTickets[1].history,{at:'2026-12-13T12:00:00Z',action:'Investigating → Waiting for operator',note:'Need lot ID'}]}
+ const updated={...waiting,history:[...waiting.history,{at:'2026-12-13T13:00:00Z',action:'Assignment changed',note:'Application Support'}],team:'Application Support'}
+ assert.deepEqual(parseBackup(makeBackup([updated])),[updated])
+})

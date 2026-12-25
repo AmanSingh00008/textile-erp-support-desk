@@ -147,6 +147,31 @@ export function isValidTicket(ticket) {
       (entry.note === undefined || typeof entry.note === 'string'))
 }
 
+// Replay the workflow rather than trusting the stored status and action labels.
+export function hasValidWorkflow(ticket) {
+  if (!isValidTicket(ticket) || ticket.history[0].action !== 'Ticket created') return false
+  let status = 'New'
+  for (const entry of ticket.history.slice(1)) {
+    const note = (entry.note ?? '').trim()
+    if (note.length > 240) return false
+    // These actions do not change the workflow state.
+    if (entry.action === 'Support note added') {
+      if (note.length < 5) return false
+      continue
+    }
+    if (entry.action === 'Issue wording updated') {
+      if (status === 'Resolved') return false
+      continue
+    }
+    if (entry.action === 'Routing updated' || entry.action === 'Assignment changed') continue
+    const next = FLOW[status].find(value => entry.action === status + ' → ' + value)
+    if (!next) return false
+    if ((next === 'Resolved' || next === 'Waiting for operator') && note.length < 5) return false
+    status = next
+  }
+  return ticket.status === status
+}
+
 export function loadTickets(storage, fallback) {
   try {
     const raw = storage.getItem(STORAGE_KEY)

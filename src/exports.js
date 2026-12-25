@@ -1,4 +1,4 @@
-import { isValidTicket, latestResolution, resolutionDurationHours, countReopens, firstInvestigationHours } from './tickets.js'
+import { hasValidWorkflow, latestResolution, resolutionDurationHours, countReopens, firstInvestigationHours } from './tickets.js'
 
 const cell = value => {
   const raw = String(value ?? '')
@@ -21,8 +21,8 @@ export function parseBackup(raw) {
   if (parsed?.format !== 'textile-erp-tickets' || parsed.version !== 1 || !Array.isArray(parsed.tickets)) {
     throw new Error('Choose a supported Textile ERP backup.')
   }
-  if (!parsed.tickets.every(isValidTicket) || new Set(parsed.tickets.map(ticket => ticket.id)).size !== parsed.tickets.length) {
-    throw new Error('Backup contains invalid or duplicate tickets.')
+  if (!parsed.tickets.every(hasValidWorkflow) || new Set(parsed.tickets.map(ticket => ticket.id)).size !== parsed.tickets.length) {
+    throw new Error('Backup contains invalid or duplicate tickets (including invalid workflow history).')
   }
   return parsed.tickets
 }
