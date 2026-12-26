@@ -27,13 +27,30 @@ export function parseBackup(raw) {
   return parsed.tickets
 }
 
+// Compare the fields presented by this demo, independent of JSON property order.
+function sameTicket(a, b) {
+  return ['id','title','details','area','severity','status'].every(key => a[key] === b[key]) &&
+    (a.team || '') === (b.team || '') && a.history.length === b.history.length &&
+    a.history.every((event, i) => event.action === b.history[i].action &&
+      Date.parse(event.at) === Date.parse(b.history[i].at) && (event.note || '') === (b.history[i].note || ''))
+}
+
+export function previewTicketImport(current, incoming) {
+  const seen = new Map(current.map(ticket => [ticket.id,ticket]))
+  const additions = [], identical = [], conflicts = []
+  for (const ticket of incoming) {
+    const existing = seen.get(ticket.id)
+    if (!existing) {
+      additions.push(ticket)
+      seen.set(ticket.id,ticket)
+    } else if (sameTicket(existing,ticket)) identical.push(ticket.id)
+    else conflicts.push(ticket.id)
+  }
+  return { additions, identical, conflicts }
+}
+
 export function missingTickets(current, incoming) {
-  const seen = new Set(current.map(ticket => ticket.id))
-  return incoming.filter(ticket => {
-    if (seen.has(ticket.id)) return false
-    seen.add(ticket.id)
-    return true
-  })
+  return previewTicketImport(current, incoming).additions
 }
 
 export function downloadText(name, content, mime) {

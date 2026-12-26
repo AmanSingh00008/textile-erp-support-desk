@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, availableQueueStatuses, waitingForInvestigation, formatEventUtc } from './tickets.js'
-import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, missingTickets, investigationCsv } from './exports.js'
+import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, previewTicketImport, missingTickets, investigationCsv } from './exports.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
@@ -171,7 +171,8 @@ function App() {
       window.removeEventListener('focus', refresh)
     }
   }, [])
-  const additions = incoming ? missingTickets(tickets,incoming).length : 0
+  const importPreview = incoming ? previewTicketImport(tickets,incoming) : null
+  const additions = importPreview?.additions.length ?? 0
   const kpis = summarize(tickets)
   const filtered = filterByUpdateDate(filterTickets(tickets, { ...filters, now }), filters.updatedFrom, filters.updatedTo).filter(ticket => (!filters.investigationBacklogOnly || waitingForInvestigation(ticket,now)) && (!filters.reopenedOnly || countReopens(ticket) > 0) && (!filters.longWaitingOnly || waitingOverHours(ticket,24,now)))
   const shown = filters.sort === 'priorityOldest' ? prioritizeOldestTickets(filtered) : filters.sort === 'priority' ? prioritizeTickets(filtered) : ['recent', 'leastRecent'].includes(filters.sort) ? mostRecentlyUpdated(filtered, filters.sort === 'leastRecent') : sortByCreated(filtered, filters.sort === 'oldest')
@@ -211,7 +212,8 @@ function App() {
             <label>Preview a JSON backup<input type="file" accept=".json,application/json" disabled={readingBackup || incoming !== null} onChange={readBackup} /></label>
             {readingBackup && <p role="status">Reading backup…</p>}
             {importError && <p role="alert" className="error">{importError}</p>}
-            {incoming && <div><p role="status">{additions} new tickets; {incoming.length - additions} existing tickets will be skipped.</p>
+            {incoming && <div><p role="status">{additions} new tickets; {importPreview.identical.length} identical records; {importPreview.conflicts.length} conflicting existing ticket IDs will be skipped.</p>
+              {importPreview.conflicts.length > 0 && <details><summary>Conflicting IDs (current ticket history will be preserved)</summary><ul>{importPreview.conflicts.map(id => <li key={id}>{id}</li>)}</ul></details>}
               <button type="button" disabled={!additions} onClick={() => {
                 setTickets(current => [...current, ...missingTickets(current,incoming)])
                 setIncoming(null)

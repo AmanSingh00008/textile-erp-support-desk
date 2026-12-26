@@ -77,3 +77,13 @@ test('backup import replays the workflow and checks required notes', () => {
  const updated={...waiting,history:[...waiting.history,{at:'2026-12-13T13:00:00Z',action:'Assignment changed',note:'Application Support'}],team:'Application Support'}
  assert.deepEqual(parseBackup(makeBackup([updated])),[updated])
 })
+
+test('backup preview distinguishes unchanged tickets from conflicting IDs without merging', async () => {
+ const {previewTicketImport}=await import('./exports.js')
+ const [first,second,third]=seedTickets
+ const identical={...first,team:'',history:[{action:'Ticket created',at:'2026-12-12T15:40:00+05:30'}]}
+ const conflicting={...second,details:'Replacement text should not overwrite the current ticket.'}
+ const result=previewTicketImport([first,second],[identical,conflicting,third])
+ assert.deepEqual(result,{additions:[third],identical:[first.id],conflicts:[second.id]})
+ assert.deepEqual(missingTickets([first,second],[identical,conflicting,third]),[third])
+})
