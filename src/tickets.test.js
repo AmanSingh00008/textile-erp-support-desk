@@ -410,3 +410,15 @@ test('visible event timestamps agree with UTC date filters for offset timestamps
   assert.deepEqual(filterTickets([ticket],{createdFrom:'2026-12-25',createdTo:'2026-12-25'}),[ticket])
   assert.deepEqual(filterTickets([ticket],{createdFrom:'2026-12-26'}),[])
 })
+
+test('workflow replay rejects historical clock regressions even when statuses are valid', async () => {
+ const {hasValidWorkflow} = await import('./tickets.js')
+ const ticket=transitionTicket(fresh(),'Investigating','',time)
+ const backwards={...ticket,history:[ticket.history[0],{...ticket.history[1],at:'2026-12-13T11:59:59Z'}]}
+ assert.equal(hasValidWorkflow(backwards),false)
+ // Equality across time zones is allowed and supported.
+ const equal={...ticket,history:[ticket.history[0],{...ticket.history[1],at:'2026-12-13T17:30:00+05:30'}]}
+ assert.equal(hasValidWorkflow(equal),true)
+ const store={getItem:()=>JSON.stringify([fresh(),{...backwards,id:'backwards'}]),setItem:()=>assert.fail('must preserve original')}
+ assert.deepEqual(restoreTickets(store,seedTickets),{tickets:[fresh()],canSave:false})
+})

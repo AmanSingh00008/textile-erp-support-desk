@@ -164,7 +164,11 @@ export function isValidTicket(ticket) {
 export function hasValidWorkflow(ticket) {
   if (!isValidTicket(ticket) || ticket.history[0].action !== 'Ticket created') return false
   let status = 'New'
+  let previous = Date.parse(ticket.history[0].at)
   for (const entry of ticket.history.slice(1)) {
+    const timestamp = Date.parse(entry.at)
+    if (timestamp < previous) return false
+    previous = timestamp
     const note = (entry.note ?? '').trim()
     if (note.length > 240) return false
     // These actions do not change the workflow state.
