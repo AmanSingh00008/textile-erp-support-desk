@@ -38,3 +38,5 @@ Use only synthetic data. The 24-hour follow-up flag is a demo rule, not a servic
 ## Practice challenge
 
 Try pausing an investigation with **Waiting for operator**. Record what information is needed, then resume the investigation before resolving it. As an extension, add an optional reason category and test that older tickets still load.
+
+New ticket updates reject invalid timestamps and backward device-clock readings instead of corrupting update order. Correct the device clock and retry if the app reports this condition; existing imported records remain unchanged.

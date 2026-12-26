@@ -61,15 +61,21 @@ function Ticket({ ticket, onAdvance, now }) {
     {resolution && <p className="operator-request"><strong>Resolution:</strong> {resolution.note}<br/><small>Resolved <time dateTime={resolution.at}>{new Date(resolution.at).toLocaleString()}</time>{resolutionDurationHours(ticket) !== null && ' · ' + resolutionDurationHours(ticket).toFixed(1) + ' hours since creation'}</small></p>}
     <details><summary>History ({ticket.history.length})</summary><label className="toggle"><input type="checkbox" checked={newestHistory} onChange={event => setNewestHistory(event.target.checked)} /> Latest events first</label><ol className="history">{(newestHistory ? [...ticket.history].reverse() : ticket.history).map((entry, index) => <li key={newestHistory ? ticket.history.length - index - 1 : index}><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
     <label>Assigned team<select value={ticket.team ?? ''} onChange={event => {
-      const updated = assignTicket(ticket, event.target.value, new Date().toISOString())
-      if (updated !== ticket) onAdvance(updated, 'Assignment updated')
+      try {
+        const updated = assignTicket(ticket, event.target.value, new Date().toISOString())
+        if (updated !== ticket) onAdvance(updated, 'Assignment updated')
+        setError('')
+      } catch (problem) { setError(problem.message) }
     }}><option value="">Unassigned</option>{TEAMS.map(team => <option key={team}>{team}</option>)}</select></label>
     <details><summary>Update routing</summary>
       <form className="transition" onSubmit={event => {
         event.preventDefault()
         const { routeArea, routeSeverity } = event.currentTarget.elements
-        const updated = rerouteTicket(ticket, routeArea.value, routeSeverity.value, new Date().toISOString())
-        if (updated !== ticket) onAdvance(updated, 'Routing updated')
+        try {
+          const updated = rerouteTicket(ticket, routeArea.value, routeSeverity.value, new Date().toISOString())
+          if (updated !== ticket) onAdvance(updated, 'Routing updated')
+          setError('')
+        } catch (problem) { setError(problem.message) }
       }}>
         <label>New area<select name="routeArea" defaultValue={ticket.area}>{AREAS.map(area => <option key={area}>{area}</option>)}</select></label>
         <label>New severity<select name="routeSeverity" defaultValue={ticket.severity}>{SEVERITIES.map(level => <option key={level}>{level}</option>)}</select></label>
@@ -90,8 +96,8 @@ function Ticket({ ticket, onAdvance, now }) {
         <input value={note} onChange={event => setNote(event.target.value)} maxLength={240} required={noteRequired} />
       </label>
       <button type="submit">{ticket.status === 'Resolved' ? 'Reopen ticket' : next === 'Resolved' ? 'Resolve ticket' : next === 'Waiting for operator' ? 'Wait for operator' : ticket.status === 'Waiting for operator' ? 'Resume investigation' : 'Start investigation'}</button>
-      {error && <p className="error" role="alert">{error}</p>}
     </form>
+    {error && <p className="error" role="alert">{error}</p>}
   </article>
 }
 function App() {

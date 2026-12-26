@@ -385,3 +385,20 @@ test('guarded persistence preserves other tabs and advances the expected saved s
   assert.equal(raw, null);
   assert.deepEqual(persistTicketsIfUnchanged({getItem:()=>null,setItem:()=>{throw Error('quota')}}, null, initial), {status:'unavailable'});
 });
+
+test('new ticket and support events reject invalid or backward timestamps', () => {
+  const ticket = fresh()
+  assert.throws(() => createTicket(fields, {id:'bad',at:'invalid'}), /timestamp/)
+  const backwards = '2026-12-13T11:59:59Z'
+  for (const action of [
+    () => transitionTicket(ticket,'Investigating','',backwards),
+    () => appendTicketNote(ticket,'Operator checked.',backwards),
+    () => reviseTicket(ticket,{title:'New wording',details:ticket.details},backwards),
+    () => rerouteTicket(ticket,'Production','High',backwards),
+    () => assignTicket(ticket,'Reporting',backwards),
+  ]) assert.throws(action, /device clock/)
+  assert.equal(ticket.history.length,1)
+  assert.throws(() => appendTicketNote(ticket,'Operator checked.','invalid'),/timestamp/)
+  const equalInstant = '2026-12-13T17:30:00+05:30'
+  assert.equal(appendTicketNote(ticket,'Operator checked.',equalInstant).history.at(-1).at,equalInstant)
+})

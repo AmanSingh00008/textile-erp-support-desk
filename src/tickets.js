@@ -10,7 +10,15 @@ export const FLOW = {
 export const STATES = Object.keys(FLOW)
 export const STORAGE_KEY = 'textile-erp-support-v1'
 
+function validateEventTime(at, previous) {
+  if (typeof at !== 'string' || !Number.isFinite(Date.parse(at))) throw new Error('Invalid ticket timestamp.')
+  if (previous !== undefined && Date.parse(at) < Date.parse(previous)) {
+    throw new Error('The event time is earlier than the last ticket update. Check the device clock and retry.')
+  }
+}
+
 export function createTicket(fields, { id, at }) {
+  validateEventTime(at)
   const title = String(fields.title ?? '').trim()
   const details = String(fields.details ?? '').trim()
   if (title.length < 5 || title.length > 80) throw new Error('Enter a title between 5 and 80 characters.')
@@ -23,6 +31,7 @@ export function reviseTicket(ticket, fields, at) {
   if (ticket.status === 'Resolved') throw new Error('Reopen the ticket before editing the issue.')
   const validated = createTicket({ ...ticket, ...fields, area: ticket.area, severity: ticket.severity }, { id: ticket.id, at })
   if (validated.title === ticket.title && validated.details === ticket.details) return ticket
+  validateEventTime(at, ticket.history.at(-1).at)
   return { ...ticket, title: validated.title, details: validated.details,
     history: [...ticket.history, { at, action: 'Issue wording updated' }],
   }
@@ -34,6 +43,7 @@ export function transitionTicket(ticket, next, note, at) {
   if (next === 'Waiting for operator' && reason.length < 5) throw new Error('Explain what information is needed from the operator.')
   if (next === 'Resolved' && reason.length < 5) throw new Error('Add a resolution note of at least 5 characters.')
   if (reason.length > 240) throw new Error('Keep the note within 240 characters.')
+  validateEventTime(at, ticket.history.at(-1).at)
   return {
     ...ticket,
     status: next,
@@ -50,18 +60,21 @@ export function waitingRequest(ticket) {
 export function appendTicketNote(ticket, note, at) {
   const clean = String(note ?? '').trim()
   if (clean.length < 5 || clean.length > 240) throw new Error('Enter a note between 5 and 240 characters.')
+  validateEventTime(at, ticket.history.at(-1).at)
   return { ...ticket, history: [...ticket.history, { at, action: 'Support note added', note: clean }] }
 }
 
 export function rerouteTicket(ticket, area, severity, at) {
   if (!AREAS.includes(area) || !SEVERITIES.includes(severity)) throw new Error('Choose a valid area and severity.')
   if (area === ticket.area && severity === ticket.severity) return ticket
+  validateEventTime(at, ticket.history.at(-1).at)
   return { ...ticket, area, severity, history: [...ticket.history, { at, action: 'Routing updated', note: `${ticket.area} / ${ticket.severity} → ${area} / ${severity}` }] }
 }
 
 export function assignTicket(ticket, team, at) {
   if (team !== '' && !TEAMS.includes(team)) throw new Error('Choose a valid support team.')
   if ((ticket.team ?? '') === team) return ticket
+  validateEventTime(at, ticket.history.at(-1).at)
   return { ...ticket, team, history: [...ticket.history, { at, action: 'Assignment changed', note: team || 'Unassigned' }] }
 }
 
