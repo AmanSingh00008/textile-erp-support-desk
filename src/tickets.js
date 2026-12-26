@@ -327,3 +327,8 @@ export function persistTicketsIfUnchanged(storage, expectedRaw, tickets) {
     return { status: 'unavailable' };
   }
 }
+
+// Display the same UTC date used by the queue's date filters.
+export function formatEventUtc(at) {
+  return new Date(at).toISOString().slice(0,19).replace('T',' ') + ' UTC'
+}

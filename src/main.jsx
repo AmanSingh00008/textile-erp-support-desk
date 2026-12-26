@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, availableQueueStatuses, waitingForInvestigation } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, availableQueueStatuses, waitingForInvestigation, formatEventUtc } from './tickets.js'
 import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, missingTickets, investigationCsv } from './exports.js'
 import './style.css'
 
@@ -50,16 +50,16 @@ function Ticket({ ticket, onAdvance, now }) {
       </form>
     </details>}
     <p className="subtle ticket-dates">
-      Created <time dateTime={ticket.history[0].at}>{new Date(ticket.history[0].at).toLocaleString()}</time>
-      {' · Updated '}<time dateTime={ticket.history.at(-1).at}>{new Date(ticket.history.at(-1).at).toLocaleString()}</time>
+      Created <time dateTime={ticket.history[0].at}>{formatEventUtc(ticket.history[0].at)}</time>
+      {' · Updated '}<time dateTime={ticket.history.at(-1).at}>{formatEventUtc(ticket.history.at(-1).at)}</time>
     </p>
     {ticket.status !== 'Resolved' && <p className="subtle">Open for {Math.floor(openAgeHours(ticket, now))} hours since creation</p>}
     {isStale(ticket, now) && <p className="stale">No update in 24 hours</p>}
     <p className="subtle">First investigation: {firstInvestigationHours(ticket) === null ? "Not started" : firstInvestigationHours(ticket).toFixed(1) + " hours from creation"}</p>
     <p className="state">Status: <strong>{ticket.status}</strong>{countReopens(ticket) > 0 && <span> · Reopened {countReopens(ticket)} time(s)</span>}</p>
-    {pendingRequest && <p className="operator-request"><strong>Waiting for:</strong> {pendingRequest.note}<br/><small>Requested <time dateTime={pendingRequest.at}>{new Date(pendingRequest.at).toLocaleString()}</time>{' · ' + Math.floor(waitingAgeHours(ticket,now)) + ' hours waiting'}</small></p>}
-    {resolution && <p className="operator-request"><strong>Resolution:</strong> {resolution.note}<br/><small>Resolved <time dateTime={resolution.at}>{new Date(resolution.at).toLocaleString()}</time>{resolutionDurationHours(ticket) !== null && ' · ' + resolutionDurationHours(ticket).toFixed(1) + ' hours since creation'}</small></p>}
-    <details><summary>History ({ticket.history.length})</summary><label className="toggle"><input type="checkbox" checked={newestHistory} onChange={event => setNewestHistory(event.target.checked)} /> Latest events first</label><ol className="history">{(newestHistory ? [...ticket.history].reverse() : ticket.history).map((entry, index) => <li key={newestHistory ? ticket.history.length - index - 1 : index}><time dateTime={entry.at}>{new Date(entry.at).toLocaleString()}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
+    {pendingRequest && <p className="operator-request"><strong>Waiting for:</strong> {pendingRequest.note}<br/><small>Requested <time dateTime={pendingRequest.at}>{formatEventUtc(pendingRequest.at)}</time>{' · ' + Math.floor(waitingAgeHours(ticket,now)) + ' hours waiting'}</small></p>}
+    {resolution && <p className="operator-request"><strong>Resolution:</strong> {resolution.note}<br/><small>Resolved <time dateTime={resolution.at}>{formatEventUtc(resolution.at)}</time>{resolutionDurationHours(ticket) !== null && ' · ' + resolutionDurationHours(ticket).toFixed(1) + ' hours since creation'}</small></p>}
+    <details><summary>History ({ticket.history.length})</summary><label className="toggle"><input type="checkbox" checked={newestHistory} onChange={event => setNewestHistory(event.target.checked)} /> Latest events first</label><ol className="history">{(newestHistory ? [...ticket.history].reverse() : ticket.history).map((entry, index) => <li key={newestHistory ? ticket.history.length - index - 1 : index}><time dateTime={entry.at}>{formatEventUtc(entry.at)}</time><strong>{entry.action}</strong>{entry.note && <span>{entry.note}</span>}</li>)}</ol></details>
     <label>Assigned team<select value={ticket.team ?? ''} onChange={event => {
       try {
         const updated = assignTicket(ticket, event.target.value, new Date().toISOString())

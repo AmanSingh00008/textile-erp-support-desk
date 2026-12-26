@@ -402,3 +402,11 @@ test('new ticket and support events reject invalid or backward timestamps', () =
   const equalInstant = '2026-12-13T17:30:00+05:30'
   assert.equal(appendTicketNote(ticket,'Operator checked.',equalInstant).history.at(-1).at,equalInstant)
 })
+
+import { formatEventUtc } from './tickets.js'
+test('visible event timestamps agree with UTC date filters for offset timestamps', () => {
+  const ticket = createTicket(fields,{id:'offset',at:'2026-12-26T01:15:30+05:30'})
+  assert.equal(formatEventUtc(ticket.history[0].at),'2026-12-25 19:45:30 UTC')
+  assert.deepEqual(filterTickets([ticket],{createdFrom:'2026-12-25',createdTo:'2026-12-25'}),[ticket])
+  assert.deepEqual(filterTickets([ticket],{createdFrom:'2026-12-26'}),[])
+})
