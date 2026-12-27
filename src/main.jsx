@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc } from './tickets.js'
-import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, previewTicketImport, missingTickets, investigationCsv } from './exports.js'
+import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, previewTicketImport, missingTickets, investigationCsv, waitingCsv } from './exports.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
@@ -257,6 +257,7 @@ function App() {
             <button type="button" className="secondary" disabled={!shown.length} onClick={() => downloadText('erp-history.csv', historyCsv(shown), 'text/csv;charset=utf-8')}>Download filtered incident history CSV</button>
             <button type="button" className="secondary" disabled={!shown.some(ticket=>latestResolution(ticket))} onClick={()=>downloadText("erp-resolutions.csv",resolutionCsv(shown),"text/csv;charset=utf-8")}>Download visible resolution metrics CSV</button>
             <button type="button" className="secondary" disabled={!shown.length} onClick={()=>downloadText("erp-first-investigation.csv",investigationCsv(shown),"text/csv;charset=utf-8")}>Download first investigation metrics CSV</button>
+            <button type="button" className="secondary" disabled={!shown.some(ticket=>waitingRequest(ticket))} onClick={()=>downloadText("erp-waiting.csv",waitingCsv(shown,now),"text/csv;charset=utf-8")}>Download current waiting metrics CSV</button>
             <p className="subtle count" role="status">{shown.length} of {tickets.length} tickets</p>
           </div>
           {shown.length ? shown.map(ticket => <Ticket key={ticket.id} ticket={ticket} onAdvance={advance} now={now} />) : <p className="surface">{tickets.length ? 'No tickets match these filters.' : 'No tickets yet. Log a fictional issue to get started.'}</p>}

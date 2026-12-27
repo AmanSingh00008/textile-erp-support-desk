@@ -87,3 +87,17 @@ test('backup preview distinguishes unchanged tickets from conflicting IDs withou
  assert.deepEqual(result,{additions:[third],identical:[first.id],conflicts:[second.id]})
  assert.deepEqual(missingTickets([first,second],[identical,conflicting,third]),[third])
 })
+
+import {waitingCsv} from './exports.js';
+import {transitionTicket, assignTicket} from './tickets.js';
+test('waiting report includes only current waiting incidents and excludes private notes', () => {
+  const waiting=transitionTicket(seedTickets[1],'Waiting for operator','Need private lot ID','2026-12-12T10:00:00Z');
+  const assigned=assignTicket(waiting,'Application Support','2026-12-12T10:10:00Z');
+  const resumed=transitionTicket({...waiting,id:'TX-A'},'Investigating','','2026-12-12T10:20:00Z');
+  const again=transitionTicket({...resumed,id:'TX-B'},'Waiting for operator','Need another private note','2026-12-12T11:00:00Z');
+  const csv=waitingCsv([assigned,resumed,again,...seedTickets],Date.parse('2026-12-12T11:30:00Z'));
+  assert.match(csv,/"TX-103","Inventory","High","Application Support","2026-12-12T10:00:00Z","1.50"/);
+  assert.match(csv,/"TX-B","Inventory","High","Unassigned","2026-12-12T11:00:00Z","0.50"/);
+  assert.doesNotMatch(csv,/private|TX-A|TX-102|TX-104/);
+  assert.equal(waitingCsv([]).trimEnd().split('\r\n').length,1);
+});

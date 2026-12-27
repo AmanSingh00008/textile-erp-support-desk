@@ -1,4 +1,4 @@
-import { hasValidWorkflow, latestResolution, resolutionDurationHours, countReopens, firstInvestigationHours } from './tickets.js'
+import { hasValidWorkflow, latestResolution, resolutionDurationHours, countReopens, firstInvestigationHours, waitingRequest, waitingAgeHours } from './tickets.js'
 
 const cell = value => {
   const raw = String(value ?? '')
@@ -84,4 +84,16 @@ export function investigationCsv(tickets) {
     rows.push([ticket.id,ticket.area,ticket.severity,ticket.history[0].at,hours===null?'':first.at,hours===null?'':hours.toFixed(2)]);
   }
   return rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+}
+
+// Export only current waiting incidents, excluding issue descriptions and request notes.
+export function waitingCsv(tickets, now = Date.now()) {
+  const rows = [['Ticket','Area','Severity','Support team','Waiting since','Elapsed waiting hours']];
+  for (const ticket of tickets) {
+    const request = waitingRequest(ticket);
+    const hours = waitingAgeHours(ticket, now);
+    if (!request || hours === null || !Number.isFinite(hours)) continue;
+    rows.push([ticket.id,ticket.area,ticket.severity,ticket.team || 'Unassigned',request.at,hours.toFixed(2)]);
+  }
+  return rows.map(row => row.map(cell).join(',')).join('\r\n') + '\r\n';
 }
