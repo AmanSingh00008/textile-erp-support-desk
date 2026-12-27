@@ -438,3 +438,16 @@ test('workflow restore checks assignment and routing audit chain against stored 
   assert.equal(hasValidWorkflow(unknown),false)
   assert.equal(hasValidWorkflow(assignTicket(ticket,'',time)),true)
 })
+
+test('new backlog and reopened queue cannot hide each other behind contradictory filters', async () => {
+ const {toggleQueueFlag,availableQueueStatuses,changeQueueStatus} = await import('./tickets.js')
+ const backlog=toggleQueueFlag({status:'Resolved',reopenedOnly:true,longWaitingOnly:true},'investigationBacklogOnly',true)
+ assert.deepEqual(backlog,{status:'New',reopenedOnly:false,longWaitingOnly:false,investigationBacklogOnly:true})
+ assert.deepEqual(availableQueueStatuses(backlog),['New'])
+ const reopened=toggleQueueFlag(backlog,'reopenedOnly',true)
+ assert.equal(reopened.status,'')
+ assert.equal(reopened.investigationBacklogOnly,false)
+ assert.equal(availableQueueStatuses(reopened).includes('New'),false)
+ assert.equal(changeQueueStatus({...backlog,longWaitingOnly:true},'').longWaitingOnly,false)
+ assert.equal(changeQueueStatus(backlog,'').investigationBacklogOnly,false)
+})

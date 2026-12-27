@@ -319,6 +319,15 @@ export function adjustDateRange(filters, key, value) {
 // Queue views that imply a specific status cannot keep a contradictory hidden filter.
 export function toggleQueueFlag(filters, key, enabled) {
   const next = {...filters, [key]:enabled};
+  if (enabled && key === 'investigationBacklogOnly') {
+    next.longWaitingOnly = false;
+    next.reopenedOnly = false;
+    next.status = 'New';
+  }
+  if (enabled && key === 'reopenedOnly' && (next.investigationBacklogOnly || next.status === 'New')) {
+    next.investigationBacklogOnly = false;
+    next.status = '';
+  }
   if (enabled && key === 'longWaitingOnly') {
     next.investigationBacklogOnly = false;
     if (next.status !== 'Waiting for operator') next.status = '';
@@ -328,8 +337,17 @@ export function toggleQueueFlag(filters, key, enabled) {
 }
 export function availableQueueStatuses(filters) {
   if (filters.longWaitingOnly) return ['Waiting for operator'];
+  if (filters.investigationBacklogOnly) return ['New'];
+  if (filters.reopenedOnly) return STATES.filter(status => status !== 'New' && (!(filters.openOnly || filters.staleOnly) || status !== 'Resolved'));
   if (filters.openOnly || filters.staleOnly) return STATES.filter(status => status !== 'Resolved');
   return STATES;
+}
+
+export function changeQueueStatus(filters, status) {
+  return {...filters, status,
+    investigationBacklogOnly: status === 'New' && filters.investigationBacklogOnly,
+    longWaitingOnly: status === 'Waiting for operator' && filters.longWaitingOnly,
+    reopenedOnly: status !== 'New' && filters.reopenedOnly};
 }
 
 export function waitingForInvestigation(ticket, now=Date.now(), minimumHours=4) {
