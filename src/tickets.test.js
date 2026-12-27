@@ -422,3 +422,19 @@ test('workflow replay rejects historical clock regressions even when statuses ar
  const store={getItem:()=>JSON.stringify([fresh(),{...backwards,id:'backwards'}]),setItem:()=>assert.fail('must preserve original')}
  assert.deepEqual(restoreTickets(store,seedTickets),{tickets:[fresh()],canSave:false})
 })
+
+test('workflow restore checks assignment and routing audit chain against stored metadata', async () => {
+  const {hasValidWorkflow} = await import('./tickets.js')
+  let ticket = fresh()
+  ticket = assignTicket(ticket,'Application Support',time)
+  ticket = rerouteTicket(ticket,'Inventory','High',time)
+  ticket = rerouteTicket(ticket,'Reporting','Medium',time)
+  assert.equal(hasValidWorkflow(ticket),true)
+  assert.equal(hasValidWorkflow({...ticket,team:'Reporting'}),false)
+  assert.equal(hasValidWorkflow({...ticket,area:'Production'}),false)
+  const altered = {...ticket,history:ticket.history.map((e,i)=>i===3?{...e,note:'Dispatch / Critical → Reporting / Medium'}:e)}
+  assert.equal(hasValidWorkflow(altered),false)
+  const unknown = {...ticket,history:ticket.history.map((e,i)=>i===1?{...e,note:'Unknown team'}:e)}
+  assert.equal(hasValidWorkflow(unknown),false)
+  assert.equal(hasValidWorkflow(assignTicket(ticket,'',time)),true)
+})

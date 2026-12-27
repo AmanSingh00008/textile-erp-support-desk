@@ -164,6 +164,9 @@ export function isValidTicket(ticket) {
 export function hasValidWorkflow(ticket) {
   if (!isValidTicket(ticket) || ticket.history[0].action !== 'Ticket created') return false
   let status = 'New'
+  let lastTeam = null
+  let lastRoute = null
+  const routing = new Set(AREAS.flatMap(area => SEVERITIES.map(severity => `${area} / ${severity}`)))
   let previous = Date.parse(ticket.history[0].at)
   for (const entry of ticket.history.slice(1)) {
     const timestamp = Date.parse(entry.at)
@@ -180,13 +183,27 @@ export function hasValidWorkflow(ticket) {
       if (status === 'Resolved') return false
       continue
     }
-    if (entry.action === 'Routing updated' || entry.action === 'Assignment changed') continue
+    if (entry.action === 'Assignment changed') {
+      if (note !== 'Unassigned' && !TEAMS.includes(note)) return false
+      if (lastTeam === note) return false
+      lastTeam = note
+      continue
+    }
+    if (entry.action === 'Routing updated') {
+      const [from, to, ...extra] = note.split(' → ')
+      if (extra.length || !routing.has(from) || !routing.has(to) || from === to ||
+          (lastRoute !== null && lastRoute !== from)) return false
+      lastRoute = to
+      continue
+    }
     const next = FLOW[status].find(value => entry.action === status + ' → ' + value)
     if (!next) return false
     if ((next === 'Resolved' || next === 'Waiting for operator') && note.length < 5) return false
     status = next
   }
-  return ticket.status === status
+  return ticket.status === status &&
+    (lastTeam === null || lastTeam === (ticket.team || 'Unassigned')) &&
+    (lastRoute === null || lastRoute === `${ticket.area} / ${ticket.severity}`)
 }
 
 export function restoreTickets(storage, fallback) {
