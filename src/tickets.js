@@ -81,16 +81,23 @@ export function assignTicket(ticket, team, at) {
 export function filterTickets(tickets, { query = '', status = '', severity = '', area = '', team = '', searchHistory = false, createdFrom = '', createdTo = '', openOnly = false, staleOnly = false, now = Date.now() } = {}) {
   const normalize = value => value.normalize('NFKC').toLowerCase()
   const terms = normalize(query).trim().split(/\s+/).filter(Boolean)
-  return tickets.filter(ticket =>
-    terms.every(term => [ticket.id, ticket.title, ticket.details, ticket.area, ticket.status, ticket.severity, ticket.team || 'Unassigned', ...(searchHistory ? ticket.history.flatMap(entry => [entry.action, entry.note ?? '']) : [])].some(value => normalize(value).includes(term))) &&
-    (!createdFrom || new Date(ticket.history[0].at).toISOString().slice(0,10) >= createdFrom) &&
-    (!createdTo || new Date(ticket.history[0].at).toISOString().slice(0,10) <= createdTo) &&
-    (!staleOnly || isStale(ticket, now)) &&
-    (!openOnly || ticket.status !== 'Resolved') &&
-    (!status || ticket.status === status) &&
-    (!severity || ticket.severity === severity) &&
-    (!area || ticket.area === area) &&
-    (!team || team === (ticket.team || 'Unassigned')))
+  return tickets.filter(ticket => {
+    // Apply cheap queue constraints first; normalize each search field only once.
+    if ((staleOnly && !isStale(ticket, now)) ||
+        (openOnly && ticket.status === 'Resolved') ||
+        (status && ticket.status !== status) ||
+        (severity && ticket.severity !== severity) ||
+        (area && ticket.area !== area) ||
+        (team && team !== (ticket.team || 'Unassigned'))) return false
+    if (createdFrom || createdTo) {
+      const day = new Date(ticket.history[0].at).toISOString().slice(0,10)
+      if ((createdFrom && day < createdFrom) || (createdTo && day > createdTo)) return false
+    }
+    if (terms.length === 0) return true
+    const values = [ticket.id, ticket.title, ticket.details, ticket.area, ticket.status, ticket.severity, ticket.team || 'Unassigned',
+      ...(searchHistory ? ticket.history.flatMap(entry => [entry.action, entry.note ?? '']) : [])].map(normalize)
+    return terms.every(term => values.some(value => value.includes(term)))
+  })
 }
 
 export function prioritizeTickets(tickets) {

@@ -451,3 +451,12 @@ test('new backlog and reopened queue cannot hide each other behind contradictory
  assert.equal(changeQueueStatus({...backlog,longWaitingOnly:true},'').longWaitingOnly,false)
  assert.equal(changeQueueStatus(backlog,'').investigationBacklogOnly,false)
 })
+
+test('multi-term history search normalizes once per field and skips excluded queues', () => {
+  const ticket = appendTicketNote(fresh(), 'ＲＥＰＯＲＴ mismatch', time)
+  const excluded = {...seedTickets[2],get history(){throw new Error('Resolved filter should short-circuit history')}}
+  assert.deepEqual(filterTickets([ticket,excluded], {query:'report printer CRITICAL', searchHistory:true,openOnly:true}), [ticket])
+  assert.deepEqual(filterTickets([ticket], {query:'report printer',searchHistory:false}), [])
+  assert.deepEqual(filterTickets([ticket], {query:'ＲＥＰＯＲＴ printer',searchHistory:true,createdFrom:'2026-12-14'}), [])
+  assert.deepEqual(filterTickets([ticket], {query:'   ',status:'New'}), [ticket])
+});
