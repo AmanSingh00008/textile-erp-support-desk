@@ -10,8 +10,21 @@ export const FLOW = {
 export const STATES = Object.keys(FLOW)
 export const STORAGE_KEY = 'textile-erp-support-v1'
 
+// Persist only unambiguous, real calendar timestamps. Date.parse alone also
+// accepts zone-less dates and can normalize impossible dates to the next month.
+function isTicketTimestamp(at) {
+  if (typeof at !== 'string') return false
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.exec(at)
+  if (!match) return false
+  const [, y, m, d, h, min, sec] = match.map(Number)
+  const leap = y%4 === 0 && (y%100 !== 0 || y%400 === 0)
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  if (m < 1 || m > 12 || d < 1 || d > days[m-1] || h > 23 || min > 59 || sec > 59) return false
+  return Number.isFinite(Date.parse(at)) && /^\d{4}-/.test(new Date(at).toISOString())
+}
+
 function validateEventTime(at, previous) {
-  if (typeof at !== 'string' || !Number.isFinite(Date.parse(at))) throw new Error('Invalid ticket timestamp.')
+  if (!isTicketTimestamp(at)) throw new Error('Invalid ticket timestamp.')
   if (previous !== undefined && Date.parse(at) < Date.parse(previous)) {
     throw new Error('The event time is earlier than the last ticket update. Check the device clock and retry.')
   }
@@ -163,7 +176,7 @@ export function isValidTicket(ticket) {
     AREAS.includes(ticket.area) && SEVERITIES.includes(ticket.severity) && STATES.includes(ticket.status) &&
     Array.isArray(ticket.history) && ticket.history.length > 0 &&
     ticket.history.every(entry => entry && typeof entry.action === 'string' &&
-      typeof entry.at === 'string' && Number.isFinite(Date.parse(entry.at)) &&
+      isTicketTimestamp(entry.at) &&
       (entry.note === undefined || typeof entry.note === 'string'))
 }
 

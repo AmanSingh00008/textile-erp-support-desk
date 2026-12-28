@@ -460,3 +460,16 @@ test('multi-term history search normalizes once per field and skips excluded que
   assert.deepEqual(filterTickets([ticket], {query:'ＲＥＰＯＲＴ printer',searchHistory:true,createdFrom:'2026-12-14'}), [])
   assert.deepEqual(filterTickets([ticket], {query:'   ',status:'New'}), [ticket])
 });
+
+
+test('ticket creation, events and restore reject impossible or ambiguous calendar timestamps', async () => {
+ const {hasValidWorkflow} = await import('./tickets.js');
+ for (const at of ['2026-02-29T10:00:00Z','2026-04-31T10:00:00+05:30','2026-13-01T10:00:00Z','2026-12-13T24:00:00Z','2026-12-13T10:00:00','2026-12-13','2026-12-13T10:00:00+99:00']) {
+   assert.throws(()=>createTicket(fields,{id:'bad',at}),/timestamp/);
+   assert.throws(()=>appendTicketNote(fresh(),'Sample note',at),/timestamp/);
+   assert.equal(hasValidWorkflow({...fresh(),history:[{at,action:'Ticket created'}]}),false);
+ }
+ assert.equal(hasValidWorkflow(createTicket(fields,{id:'leap',at:'2028-02-29T10:00:00.123+05:30'})),true);
+ assert.equal(hasValidWorkflow(createTicket(fields,{id:'century',at:'2000-02-29T10:00:00Z'})),true);
+ assert.throws(()=>createTicket(fields,{id:'no-leap',at:'2100-02-29T10:00:00Z'}),/timestamp/);
+});
