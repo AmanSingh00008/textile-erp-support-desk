@@ -28,7 +28,7 @@ The UI uses React state and native form controls; `src/tickets.js` owns the stat
 1. Log a fictional Dispatch issue, change its area or severity, and assign Application Support.
 2. Start investigating, add a support note without changing the status, and request information from the operator.
 3. In the queue, open the plant-area breakdown. Select an area, sort by priority, and check that a waiting ticket remains open. Try clearing the filters and switching the history to newest first.
-4. Download the filtered CSV for a shift handover. Download the JSON separately if you need a full backup: CSV deliberately omits ticket details and notes.
+4. Download the filtered CSV for a shift handover. The open-workload CSV lists open age, time since the latest update, support team and the 24-hour follow-up flag without issue wording. Download the JSON separately if you need a full backup: CSV deliberately omits ticket details and notes.
 5. Preview the JSON in a separate browser profile. Confirm that import adds missing IDs only and does not overwrite tickets with the same ID. Cancel if the preview differs from what you expected.
 6. Resume the investigation, resolve it with a note, and reload. Confirm the status, assignment and history remain available.
 

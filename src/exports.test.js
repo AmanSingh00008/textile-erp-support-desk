@@ -101,3 +101,17 @@ test('waiting report includes only current waiting incidents and excludes privat
   assert.doesNotMatch(csv,/private|TX-A|TX-102|TX-104/);
   assert.equal(waitingCsv([]).trimEnd().split('\r\n').length,1);
 });
+
+import {openWorkloadCsv} from './exports.js';
+test('open workload handover reports exact age and update age separately without issue text', () => {
+ const [first,active,resolved]=seedTickets;
+ const now=Date.parse('2026-12-13T10:10:00Z');
+ const csv=openWorkloadCsv([first,active,resolved],now);
+ assert.match(csv,/"TX-104","Dispatch","Critical","New","Unassigned","24.00","24.00","Yes"/);
+ assert.match(csv,/"TX-103","Inventory","High","Investigating","Unassigned","25.75","24.50","Yes"/);
+ assert.doesNotMatch(csv,/TX-102|printer|Yarn|Comparing/);
+ const before=openWorkloadCsv([first],Date.parse(first.history[0].at)-1);
+ assert.match(before,/"0.00","0.00","No"/);
+ assert.match(openWorkloadCsv([first],now-1),/"24.00","24.00","No"/);
+ assert.equal(openWorkloadCsv([resolved],now).trimEnd().split('\r\n').length,1);
+});
