@@ -391,3 +391,15 @@ export function persistTicketsIfUnchanged(storage, expectedRaw, tickets) {
 export function formatEventUtc(at) {
   return new Date(at).toISOString().slice(0,19).replace('T',' ') + ' UTC'
 }
+
+// Creation drafts are intentionally never persisted; a failed final-record save
+// also leaves the last saved array unchanged, so both can warn before leaving.
+export function hasUnsavedTicketWork(tickets, savedTickets, form, emptyForm) {
+  return tickets !== savedTickets || ['title','details','area','severity'].some(key=>form[key]!==emptyForm[key]);
+}
+
+export function warnBeforeLeaving(target) {
+  const handler = event => { event.preventDefault(); event.returnValue = true; };
+  target.addEventListener('beforeunload',handler);
+  return ()=>target.removeEventListener('beforeunload',handler);
+}

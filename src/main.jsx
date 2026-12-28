@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc } from './tickets.js'
+import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc, hasUnsavedTicketWork, warnBeforeLeaving } from './tickets.js'
 import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, previewTicketImport, missingTickets, investigationCsv, waitingCsv, openWorkloadCsv } from './exports.js'
 import './style.css'
 
@@ -129,6 +129,10 @@ function App() {
       } else setStorageError('unavailable')
     } catch { setStorageError('unavailable') }
   }, [tickets, restored.canSave])
+  useEffect(() => {
+    if (!hasUnsavedTicketWork(tickets, initialOrSaved.current, form, emptyForm)) return;
+    return warnBeforeLeaving(window);
+  }, [tickets, form]);
   function add(event) {
     event.preventDefault()
     try {

@@ -473,3 +473,18 @@ test('ticket creation, events and restore reject impossible or ambiguous calenda
  assert.equal(hasValidWorkflow(createTicket(fields,{id:'century',at:'2000-02-29T10:00:00Z'})),true);
  assert.throws(()=>createTicket(fields,{id:'no-leap',at:'2100-02-29T10:00:00Z'}),/timestamp/);
 });
+
+import {hasUnsavedTicketWork,warnBeforeLeaving} from './tickets.js';
+test('leave guard warns for unsaved new incident or finalized updates and clears on save/reset', () => {
+ const original=[fresh()]; const changed=[appendTicketNote(fresh(),'Added sample note',time)];
+ const form={title:'',details:'',area:'Production',severity:'Medium'};
+ assert.equal(hasUnsavedTicketWork(original,original,form,form),false);
+ for(const field of [{title:'Draft'},{details:'Details'},{area:'Dispatch'},{severity:'Critical'}]) assert.equal(hasUnsavedTicketWork(original,original,{...form,...field},form),true);
+ assert.equal(hasUnsavedTicketWork(changed,original,form,form),true);
+ assert.equal(hasUnsavedTicketWork(changed,changed,form,form),false);
+ let listener;
+ const remove=warnBeforeLeaving({addEventListener:(name,fn)=>{assert.equal(name,'beforeunload');listener=fn;},removeEventListener:(name,fn)=>{assert.equal(name,'beforeunload');assert.equal(fn,listener);listener=null;}});
+ const event={preventDefault(){this.prevented=true;}};
+ listener(event);assert.equal(event.prevented,true);assert.equal(event.returnValue,true);
+ remove();assert.equal(listener,null);
+});
