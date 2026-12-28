@@ -488,3 +488,22 @@ test('leave guard warns for unsaved new incident or finalized updates and clears
  listener(event);assert.equal(event.prevented,true);assert.equal(event.returnValue,true);
  remove();assert.equal(listener,null);
 });
+
+
+import {currentOpenSince, currentOpenHours, sortCurrentOpenOldest} from './tickets.js';
+test('reopened episodes use the last reopening rather than creation or last update', () => {
+  const [older,,resolved] = seedTickets;
+  let ticket = transitionTicket(resolved, 'Investigating', '', '2026-12-13T08:00:00Z');
+  ticket = transitionTicket(ticket, 'Resolved', 'Fixed again', '2026-12-13T09:00:00Z');
+  ticket = transitionTicket(ticket, 'Investigating', '', '2026-12-13T10:00:00Z');
+  ticket = appendTicketNote(ticket, 'Working on it', '2026-12-13T10:30:00Z');
+  assert.equal(currentOpenSince(ticket), '2026-12-13T10:00:00Z');
+  assert.equal(currentOpenHours(ticket, Date.parse('2026-12-13T11:30:00Z')), 1.5);
+  assert.equal(currentOpenHours(ticket, Date.parse('2026-12-13T09:30:00Z')), 0);
+  assert.equal(currentOpenSince(older), older.history[0].at);
+  assert.equal(currentOpenSince(resolved), null);
+  assert.equal(currentOpenHours(resolved), null);
+  const records = [resolved,ticket,older];
+  assert.deepEqual(sortCurrentOpenOldest(records), [older,ticket,resolved]);
+  assert.deepEqual(records, [resolved,ticket,older]);
+});

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc, hasUnsavedTicketWork, warnBeforeLeaving } from './tickets.js'
+import { currentOpenHours, sortCurrentOpenOldest, AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc, hasUnsavedTicketWork, warnBeforeLeaving } from './tickets.js'
 import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, previewTicketImport, missingTickets, investigationCsv, waitingCsv, openWorkloadCsv } from './exports.js'
 import './style.css'
 
@@ -54,6 +54,7 @@ function Ticket({ ticket, onAdvance, now }) {
       {' · Updated '}<time dateTime={ticket.history.at(-1).at}>{formatEventUtc(ticket.history.at(-1).at)}</time>
     </p>
     {ticket.status !== 'Resolved' && <p className="subtle">Open for {Math.floor(openAgeHours(ticket, now))} hours since creation</p>}
+    {ticket.status !== 'Resolved' && countReopens(ticket) > 0 && <p className="subtle">Current open episode: {Math.floor(currentOpenHours(ticket, now))} hours since last reopening</p>}
     {isStale(ticket, now) && <p className="stale">No update in 24 hours</p>}
     <p className="subtle">First investigation: {firstInvestigationHours(ticket) === null ? "Not started" : firstInvestigationHours(ticket).toFixed(1) + " hours from creation"}</p>
     <p className="state">Status: <strong>{ticket.status}</strong>{countReopens(ticket) > 0 && <span> · Reopened {countReopens(ticket)} time(s)</span>}</p>
@@ -179,7 +180,7 @@ function App() {
   const additions = importPreview?.additions.length ?? 0
   const kpis = summarize(tickets)
   const filtered = filterByUpdateDate(filterTickets(tickets, { ...filters, now }), filters.updatedFrom, filters.updatedTo).filter(ticket => (!filters.investigationBacklogOnly || waitingForInvestigation(ticket,now)) && (!filters.reopenedOnly || countReopens(ticket) > 0) && (!filters.longWaitingOnly || waitingOverHours(ticket,24,now)))
-  const shown = filters.sort === 'priorityOldest' ? prioritizeOldestTickets(filtered) : filters.sort === 'priority' ? prioritizeTickets(filtered) : ['recent', 'leastRecent'].includes(filters.sort) ? mostRecentlyUpdated(filtered, filters.sort === 'leastRecent') : sortByCreated(filtered, filters.sort === 'oldest')
+  const shown = filters.sort === 'openCycleOldest' ? sortCurrentOpenOldest(filtered) : filters.sort === 'priorityOldest' ? prioritizeOldestTickets(filtered) : filters.sort === 'priority' ? prioritizeTickets(filtered) : ['recent', 'leastRecent'].includes(filters.sort) ? mostRecentlyUpdated(filtered, filters.sort === 'leastRecent') : sortByCreated(filtered, filters.sort === 'oldest')
   const update = (setter, name) => event => setter(current => ({ ...current, [name]: event.target.value }))
   return <>
     <header><div className="shell masthead"><p className="eyebrow">Plant operations / service desk</p><h1>Textile ERP Support Desk</h1><p>Log production, stock and dispatch issues. Track how each incident gets resolved.</p><span className="demo">Portfolio demo · synthetic data only</span></div></header>
@@ -255,7 +256,7 @@ function App() {
             <label className="toggle"><input type="checkbox" checked={filters.investigationBacklogOnly} onChange={event=>setFilters(current=>toggleQueueFlag(current,'investigationBacklogOnly',event.target.checked))}/> New incidents awaiting investigation for at least 4 hours</label>
             <label className="toggle"><input type="checkbox" checked={filters.reopenedOnly} onChange={event => setFilters(current=>toggleQueueFlag(current,'reopenedOnly',event.target.checked))}/> Reopened incidents only</label>
             <label className="toggle"><input type="checkbox" checked={filters.staleOnly} onChange={event => setFilters(current => toggleQueueFlag(current,'staleOnly',event.target.checked))} /> Needs follow-up</label>
-            <label>Sort queue<select value={filters.sort} onChange={update(setFilters, 'sort')}><option value="newest">Newest first</option><option value="oldest">Oldest created first</option><option value="recent">Recently updated</option><option value="leastRecent">Least recently updated</option><option value="priority">Open and highest severity first</option><option value="priorityOldest">Highest severity, oldest first</option></select></label>
+            <label>Sort queue<select value={filters.sort} onChange={update(setFilters, 'sort')}><option value="newest">Newest first</option><option value="oldest">Oldest created first</option><option value="recent">Recently updated</option><option value="leastRecent">Least recently updated</option><option value="priority">Open and highest severity first</option><option value="priorityOldest">Highest severity, oldest first</option><option value="openCycleOldest">Oldest current open episode</option></select></label>
             {Object.keys(defaults).some(key => filters[key] !== defaults[key]) && <button type="button" className="secondary" onClick={() => setFilters(defaults)}>Clear queue controls</button>}
             <button type="button" className="secondary" disabled={!shown.length} onClick={() => downloadText('erp-queue.csv', queueCsv(shown), 'text/csv;charset=utf-8')}>Download filtered CSV</button>
             <button type="button" className="secondary" disabled={!shown.length} onClick={() => downloadText('erp-history.csv', historyCsv(shown), 'text/csv;charset=utf-8')}>Download filtered incident history CSV</button>

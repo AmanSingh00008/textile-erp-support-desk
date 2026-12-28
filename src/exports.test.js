@@ -115,3 +115,12 @@ test('open workload handover reports exact age and update age separately without
  assert.match(openWorkloadCsv([first],now-1),/"24.00","24.00","No"/);
  assert.equal(openWorkloadCsv([resolved],now).trimEnd().split('\r\n').length,1);
 });
+
+
+test('open workload distinguishes a reopened incident episode from its original age', () => {
+ const ticket=transitionTicket(seedTickets[2],'Investigating','Repeat fault','2026-12-13T09:00:00Z');
+ const csv=openWorkloadCsv([ticket],Date.parse('2026-12-13T10:30:00Z'));
+ assert.match(csv,/"Hours since creation","Hours since update","Follow-up needed","Current open episode hours"/);
+ assert.match(csv,/"TX-102","Reporting","Medium","Investigating","Unassigned","47.00","1.50","No","1.50"/);
+ assert.doesNotMatch(csv,/Repeat fault/);
+});

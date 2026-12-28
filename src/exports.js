@@ -1,4 +1,4 @@
-import { hasValidWorkflow, latestResolution, resolutionDurationHours, countReopens, firstInvestigationHours, waitingRequest, waitingAgeHours, openAgeHours, isStale } from './tickets.js'
+import { hasValidWorkflow, latestResolution, resolutionDurationHours, countReopens, firstInvestigationHours, waitingRequest, waitingAgeHours, openAgeHours, currentOpenHours, isStale } from './tickets.js'
 
 const cell = value => {
   const raw = String(value ?? '')
@@ -100,13 +100,13 @@ export function waitingCsv(tickets, now = Date.now()) {
 
 // Handover export: omit issue wording, request notes and resolution details.
 export function openWorkloadCsv(tickets, now = Date.now()) {
-  const rows = [['Ticket','Area','Severity','Status','Support team','Open hours','Hours since update','Follow-up needed']];
+  const rows = [['Ticket','Area','Severity','Status','Support team','Hours since creation','Hours since update','Follow-up needed','Current open episode hours']];
   for (const ticket of tickets) {
     const age = openAgeHours(ticket,now);
     if (age === null || !Number.isFinite(age)) continue;
     const sinceUpdate = Math.max(0,(now-Date.parse(ticket.history.at(-1).at))/3600000);
     if (!Number.isFinite(sinceUpdate)) continue;
-    rows.push([ticket.id,ticket.area,ticket.severity,ticket.status,ticket.team || 'Unassigned',age.toFixed(2),sinceUpdate.toFixed(2),isStale(ticket,now)?'Yes':'No']);
+    rows.push([ticket.id,ticket.area,ticket.severity,ticket.status,ticket.team || 'Unassigned',age.toFixed(2),sinceUpdate.toFixed(2),isStale(ticket,now)?'Yes':'No',currentOpenHours(ticket,now).toFixed(2)]);
   }
   return rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
 }

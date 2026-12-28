@@ -274,6 +274,30 @@ export function openAgeHours(ticket, now = Date.now()) {
   return Math.max(0, (now - Date.parse(ticket.history[0].at)) / 3600000)
 }
 
+// Track the current open episode separately from the original creation age.
+// A reopened incident starts its next open episode at the last reopening.
+export function currentOpenSince(ticket) {
+  if (ticket.status === 'Resolved') return null;
+  for (let index = ticket.history.length - 1; index >= 0; index--) {
+    const entry = ticket.history[index];
+    if (entry.action === 'Resolved → Investigating') return entry.at;
+  }
+  return ticket.history[0].at;
+}
+
+export function currentOpenHours(ticket, now = Date.now()) {
+  const since = currentOpenSince(ticket);
+  return since === null ? null : Math.max(0, (now - Date.parse(since)) / 3600000);
+}
+
+export function sortCurrentOpenOldest(tickets) {
+  // Resolve timestamps once per record; keep resolved issues last.
+  return tickets.map(ticket => ({ ticket, since: currentOpenSince(ticket) }))
+    .sort((a,b) => Number(a.since === null) - Number(b.since === null) ||
+      (a.since !== null && b.since !== null ? Date.parse(a.since) - Date.parse(b.since) : 0))
+    .map(({ticket}) => ticket);
+}
+
 export function followUpCount(tickets, now = Date.now()) {
   return tickets.reduce((count, ticket) => count + Number(isStale(ticket, now)), 0)
 }
