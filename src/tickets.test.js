@@ -507,3 +507,19 @@ test('reopened episodes use the last reopening rather than creation or last upda
   assert.deepEqual(sortCurrentOpenOldest(records), [older,ticket,resolved]);
   assert.deepEqual(records, [resolved,ticket,older]);
 });
+
+import {totalOpenHours} from './tickets.js';
+test('total open episode time sums each open period without counting resolved gaps',()=>{
+  const [freshTicket,,resolved] = seedTickets;
+  assert.equal(totalOpenHours(freshTicket,Date.parse('2026-12-12T11:40:00Z')),1.5);
+  assert.equal(totalOpenHours(freshTicket,Date.parse('2026-12-12T10:09:00Z')),0);
+  assert.equal(totalOpenHours(resolved,Date.parse('2026-12-28T00:00:00Z')),2.75);
+  let ticket = transitionTicket(resolved,'Investigating','','2026-12-13T09:00:00Z');
+  ticket = transitionTicket(ticket,'Resolved','Sample fixed','2026-12-13T10:30:00Z');
+  assert.equal(totalOpenHours(ticket),4.25);
+  ticket = transitionTicket(ticket,'Investigating','','2026-12-14T11:00:00Z');
+  ticket = transitionTicket(ticket,'Waiting for operator','Need lot code','2026-12-14T11:30:00Z');
+  assert.equal(totalOpenHours(ticket,Date.parse('2026-12-14T13:00:00Z')),6.25);
+  assert.equal(currentOpenHours(ticket,Date.parse('2026-12-14T13:00:00Z')),2);
+  assert.equal(totalOpenHours(ticket,Date.parse('2026-12-14T10:00:00Z')),4.25);
+});

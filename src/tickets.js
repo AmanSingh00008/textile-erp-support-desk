@@ -298,6 +298,22 @@ export function sortCurrentOpenOldest(tickets) {
     .map(({ticket}) => ticket);
 }
 
+// Sum the historical open episodes, excluding time between resolution and reopening.
+export function totalOpenHours(ticket, now = Date.now()) {
+  let since = Date.parse(ticket.history[0].at);
+  let elapsed = 0;
+  for (const entry of ticket.history.slice(1)) {
+    if (entry.action === 'Investigating → Resolved') {
+      if (since !== null) elapsed += Math.max(0, Date.parse(entry.at) - since);
+      since = null;
+    } else if (entry.action === 'Resolved → Investigating') {
+      since = Date.parse(entry.at);
+    }
+  }
+  if (since !== null) elapsed += Math.max(0, now - since);
+  return elapsed / 3600000;
+}
+
 export function followUpCount(tickets, now = Date.now()) {
   return tickets.reduce((count, ticket) => count + Number(isStale(ticket, now)), 0)
 }

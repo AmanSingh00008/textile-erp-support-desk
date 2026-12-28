@@ -124,3 +124,16 @@ test('open workload distinguishes a reopened incident episode from its original 
  assert.match(csv,/"TX-102","Reporting","Medium","Investigating","Unassigned","47.00","1.50","No","1.50"/);
  assert.doesNotMatch(csv,/Repeat fault/);
 });
+
+test('workload and resolution CSV distinguish summed open episodes from elapsed creation age',async()=>{
+  const {resolutionCsv,openWorkloadCsv}=await import('./exports.js');
+  const reopened=transitionTicket(seedTickets[2],'Investigating','Sample fault again','2026-12-13T09:00:00Z');
+  const open=openWorkloadCsv([reopened],Date.parse('2026-12-13T10:30:00Z'));
+  assert.match(open,/"Current open episode hours","Total open episode hours"/);
+  assert.match(open,/"47.00","1.50","No","1.50","4.25"/);
+  const resolved=transitionTicket(reopened,'Resolved','Sample fixed','2026-12-13T10:30:00Z');
+  const csv=resolutionCsv([resolved]);
+  assert.match(csv,/"Elapsed hours from creation","Reopens","Total open episode hours"/);
+  assert.match(csv,/"47.00","1","4.25"/);
+  assert.doesNotMatch(csv,/Sample fixed/);
+});

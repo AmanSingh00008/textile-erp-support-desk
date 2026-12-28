@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { currentOpenHours, sortCurrentOpenOldest, AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc, hasUnsavedTicketWork, warnBeforeLeaving } from './tickets.js'
+import { currentOpenHours, totalOpenHours, sortCurrentOpenOldest, AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc, hasUnsavedTicketWork, warnBeforeLeaving } from './tickets.js'
 import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, previewTicketImport, missingTickets, investigationCsv, waitingCsv, openWorkloadCsv } from './exports.js'
 import './style.css'
 
@@ -55,6 +55,7 @@ function Ticket({ ticket, onAdvance, now }) {
     </p>
     {ticket.status !== 'Resolved' && <p className="subtle">Open for {Math.floor(openAgeHours(ticket, now))} hours since creation</p>}
     {ticket.status !== 'Resolved' && countReopens(ticket) > 0 && <p className="subtle">Current open episode: {Math.floor(currentOpenHours(ticket, now))} hours since last reopening</p>}
+    {countReopens(ticket) > 0 && <p className="subtle">Total open episode time: {totalOpenHours(ticket, now).toFixed(1)} hours (excluding time resolved)</p>}
     {isStale(ticket, now) && <p className="stale">No update in 24 hours</p>}
     <p className="subtle">First investigation: {firstInvestigationHours(ticket) === null ? "Not started" : firstInvestigationHours(ticket).toFixed(1) + " hours from creation"}</p>
     <p className="state">Status: <strong>{ticket.status}</strong>{countReopens(ticket) > 0 && <span> · Reopened {countReopens(ticket)} time(s)</span>}</p>
