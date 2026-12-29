@@ -453,17 +453,24 @@ export function formatEventUtc(at) {
 
 // Creation drafts are intentionally never persisted; a failed final-record save
 // also leaves the last saved array unchanged, so both can warn before leaving.
-// Keep incident note drafts keyed by ticket ID, even while a filter hides a card.
-export const emptyNoteDraft = Object.freeze({ progress: '', support: '', choice: '' });
+// Keep incident form drafts keyed by ticket ID, even while a filter hides a card.
+// Null edit fields mean use the current saved value; an empty title or details
+// field is a real unfinished edit and must not be mistaken for a missing draft.
+export const emptyNoteDraft = Object.freeze({
+  progress: '', support: '', choice: '',
+  issueTitle: null, issueDetails: null, routeArea: null, routeSeverity: null
+});
 export function updateNoteDraft(drafts, ticketId, field, value) {
-  if (!['progress','support','choice'].includes(field) || typeof value !== 'string') {
-    throw Error('Invalid incident note draft.');
+  const editable = ['issueTitle','issueDetails','routeArea','routeSeverity'].includes(field);
+  if ((!editable && !['progress','support','choice'].includes(field)) ||
+      (typeof value !== 'string' && !(editable && value === null))) {
+    throw Error('Invalid incident form draft.');
   }
   const existing = drafts.get(ticketId) ?? emptyNoteDraft;
   if (existing[field] === value) return drafts;
   const next = new Map(drafts);
   const updated = {...existing, [field]: value};
-  if (updated.progress === '' && updated.support === '' && updated.choice === '') next.delete(ticketId);
+  if (Object.keys(emptyNoteDraft).every(key => updated[key] === emptyNoteDraft[key])) next.delete(ticketId);
   else next.set(ticketId, updated);
   return next;
 }

@@ -40,16 +40,18 @@ function Ticket({ ticket, onAdvance, now, noteDraft, onNoteDraft }) {
     {ticket.status !== 'Resolved' && <details key={ticket.title + ':issue:' + ticket.details}><summary>Edit issue wording</summary>
       <form className="transition" onSubmit={event => {
         event.preventDefault()
-        const { issueTitle, issueDetails } = event.currentTarget.elements
         try {
-          const updated = reviseTicket(ticket, { title: issueTitle.value, details: issueDetails.value }, new Date().toISOString())
+          const updated = reviseTicket(ticket, { title: noteDraft.issueTitle ?? ticket.title, details: noteDraft.issueDetails ?? ticket.details }, new Date().toISOString())
           if (updated !== ticket) onAdvance(updated, 'Issue wording updated')
+          onNoteDraft(ticket.id, 'issueTitle', null)
+          onNoteDraft(ticket.id, 'issueDetails', null)
           setError('')
         } catch (problem) { setError(problem.message) }
       }}>
-        <label>Issue title<input name="issueTitle" defaultValue={ticket.title} required minLength={5} maxLength={80} /></label>
-        <label>Issue details<textarea name="issueDetails" defaultValue={ticket.details} required minLength={10} maxLength={500} rows={3} /></label>
+        <label>Issue title<input name="issueTitle" value={noteDraft.issueTitle ?? ticket.title} onChange={event=>onNoteDraft(ticket.id,'issueTitle',event.target.value===ticket.title ? null : event.target.value)} required minLength={5} maxLength={80} /></label>
+        <label>Issue details<textarea name="issueDetails" value={noteDraft.issueDetails ?? ticket.details} onChange={event=>onNoteDraft(ticket.id,'issueDetails',event.target.value===ticket.details ? null : event.target.value)} required minLength={10} maxLength={500} rows={3} /></label>
         <button type="submit">Save issue wording</button>
+        <button type="button" className="secondary" onClick={()=>{onNoteDraft(ticket.id,'issueTitle',null);onNoteDraft(ticket.id,'issueDetails',null);setError('')}}>Discard wording draft</button>
       </form>
     </details>}
     <p className="subtle ticket-dates">
@@ -76,16 +78,18 @@ function Ticket({ ticket, onAdvance, now, noteDraft, onNoteDraft }) {
     <details><summary>Update routing</summary>
       <form className="transition" onSubmit={event => {
         event.preventDefault()
-        const { routeArea, routeSeverity } = event.currentTarget.elements
         try {
-          const updated = rerouteTicket(ticket, routeArea.value, routeSeverity.value, new Date().toISOString())
+          const updated = rerouteTicket(ticket, noteDraft.routeArea ?? ticket.area, noteDraft.routeSeverity ?? ticket.severity, new Date().toISOString())
           if (updated !== ticket) onAdvance(updated, 'Routing updated')
+          onNoteDraft(ticket.id, 'routeArea', null)
+          onNoteDraft(ticket.id, 'routeSeverity', null)
           setError('')
         } catch (problem) { setError(problem.message) }
       }}>
-        <label>New area<select name="routeArea" defaultValue={ticket.area}>{AREAS.map(area => <option key={area}>{area}</option>)}</select></label>
-        <label>New severity<select name="routeSeverity" defaultValue={ticket.severity}>{SEVERITIES.map(level => <option key={level}>{level}</option>)}</select></label>
+        <label>New area<select name="routeArea" value={noteDraft.routeArea ?? ticket.area} onChange={event=>onNoteDraft(ticket.id,'routeArea',event.target.value===ticket.area ? null : event.target.value)}>{AREAS.map(area => <option key={area}>{area}</option>)}</select></label>
+        <label>New severity<select name="routeSeverity" value={noteDraft.routeSeverity ?? ticket.severity} onChange={event=>onNoteDraft(ticket.id,'routeSeverity',event.target.value===ticket.severity ? null : event.target.value)}>{SEVERITIES.map(level => <option key={level}>{level}</option>)}</select></label>
         <button>Save routing</button>
+        <button type="button" className="secondary" onClick={()=>{onNoteDraft(ticket.id,'routeArea',null);onNoteDraft(ticket.id,'routeSeverity',null);setError('')}}>Discard routing draft</button>
       </form>
     </details>
     <details><summary>Add support note</summary>
@@ -273,7 +277,7 @@ function App() {
             <button type="button" className="secondary" disabled={!shown.length} onClick={()=>downloadText("erp-open-phases.csv",openPhaseCsv(shown,now),"text/csv;charset=utf-8")}>Download visible phase duration CSV</button>
             <p className="subtle count" role="status">{shown.length} of {tickets.length} tickets</p>
           </div>
-          {noteDrafts.size > 0 && <div className="surface"><p role="status">Unsaved status or support drafts on {noteDrafts.size} incident(s), including filtered incidents. They remain in this session until submitted or discarded.</p><button type="button" className="secondary" onClick={()=>setNoteDrafts(new Map())}>Discard all unsaved status and support drafts</button></div>}
+          {noteDrafts.size > 0 && <div className="surface"><p role="status">Unsaved incident form drafts on {noteDrafts.size} incident(s), including filtered incidents. They remain in this session until submitted or discarded.</p><button type="button" className="secondary" onClick={()=>setNoteDrafts(new Map())}>Discard all unsaved incident form drafts</button></div>}
           {shown.length ? shown.map(ticket => <Ticket key={ticket.id} ticket={ticket} onAdvance={advance} now={now} noteDraft={noteDrafts.get(ticket.id) ?? emptyNoteDraft} onNoteDraft={editNoteDraft} />) : <p className="surface">{tickets.length ? 'No tickets match these filters.' : 'No tickets yet. Log a fictional issue to get started.'}</p>}
         </section>
       </div>

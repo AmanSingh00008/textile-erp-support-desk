@@ -564,7 +564,7 @@ test('incident note drafts keep separate fields and tickets, survive filtering a
  const resetChoice=updateNoteDraft(chosen,'TX-104','choice','');
  assert.deepEqual(resetChoice.get('TX-104'),second.get('TX-104'));
  assert.deepEqual(first.get('TX-104'),{...emptyNoteDraft,progress:'Investigate now'});
- assert.deepEqual(second.get('TX-104'),{progress:'Investigate now',support:'Check shift',choice:''});
+ assert.deepEqual(second.get('TX-104'),{...emptyNoteDraft,progress:'Investigate now',support:'Check shift',choice:''});
  assert.equal(second.get('__proto__').support,'Safe keyed note');
  assert.equal(empty.size,0);
  assert.equal(updateNoteDraft(second,'TX-104','progress','Investigate now'),second);
@@ -581,4 +581,27 @@ test('incident note drafts keep separate fields and tickets, survive filtering a
  const clearedAll=updateNoteDraft(clearedFirst,'__proto__','support','');
  assert.equal(hasUnsavedTicketWork(seedTickets,seedTickets,blank,blank,clearedAll),false);
  assert.throws(()=>updateNoteDraft(empty,'TX-104','unknown','x'));
+});
+
+test('wording and routing drafts survive filtered tickets and preserve intentional blank edits', () => {
+  const ticket = seedTickets[0];
+  const id = ticket.id;
+  let drafts = updateNoteDraft(new Map(), id, 'issueTitle', '');
+  assert.equal(drafts.get(id).issueTitle, '');
+  assert.equal(drafts.get(id).issueDetails, null);
+  drafts = updateNoteDraft(drafts,id,'issueDetails','New synthetic details');
+  drafts = updateNoteDraft(drafts,id,'routeArea','Dispatch');
+  drafts = updateNoteDraft(drafts,id,'routeSeverity','High');
+  drafts = updateNoteDraft(drafts,id,'support','Check the system');
+  assert.deepEqual(filterTickets([ticket],{status:'Resolved'}),[]);
+  assert.equal(drafts.get(id).issueDetails,'New synthetic details');
+  const blank = {title:'',details:'',area:'Production',severity:'Medium'};
+  assert.equal(hasUnsavedTicketWork(seedTickets,seedTickets,blank,blank,drafts),true);
+  const before = drafts;
+  for (const key of ['issueTitle','issueDetails','routeArea','routeSeverity']) drafts = updateNoteDraft(drafts,id,key,null);
+  assert.equal(before.get(id).issueTitle,'');
+  assert.equal(drafts.get(id).support,'Check the system');
+  assert.equal(updateNoteDraft(drafts,id,'support','').size,0);
+  assert.throws(()=>updateNoteDraft(drafts,id,'progress',null));
+  assert.throws(()=>updateNoteDraft(drafts,id,'issueTitle',false));
 });
