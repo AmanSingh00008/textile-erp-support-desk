@@ -21,7 +21,7 @@ npm run build
 2. Start investigating. Resolve the ticket with a note, then expand its history to see both status changes.
 3. Filter the queue by Resolved and search by title or ID. Reload to verify that this browser retains your tickets. To reset the demo, clear this site's local storage.
 
-The UI uses React state and native form controls; `src/tickets.js` owns the status rules, filtering, validation, KPIs, and safe storage reads. `src/tickets.test.js` covers those rules with Node's built-in test runner. Draft inputs and filters are not saved. Navigating away prompts a browser warning while a new-issue form has changes or finalized records remain unsaved; this is not automatic draft recovery.
+The UI uses React state and native form controls; `src/tickets.js` owns the status rules, filtering, validation, KPIs, and safe storage reads. `src/tickets.test.js` covers those rules with Node's built-in test runner. Draft inputs and filters are not saved. Status choices and support/progress note drafts remain attached to the ticket in the current session when filters hide its card, and can be discarded explicitly. Navigating away prompts a browser warning while a new-issue form, status/support note drafts or finalized records remain unsaved; this is not automatic draft recovery.
 
 ## Triage and handover drill
 

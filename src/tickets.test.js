@@ -551,3 +551,34 @@ test('phase durations include current new and current waiting intervals',()=>{
  assert.equal(phases['Waiting for operator'],2);
  assert.ok(Math.abs(Object.values(phases).reduce((a,b)=>a+b,0)-totalOpenHours(waiting,now)) < 1e-10);
 });
+
+import {updateNoteDraft,emptyNoteDraft} from './tickets.js';
+test('incident note drafts keep separate fields and tickets, survive filtering and clear independently',()=>{
+ const empty=new Map();
+ const first=updateNoteDraft(empty,'TX-104','progress','Investigate now');
+ const both=updateNoteDraft(first,'TX-104','support','Check shift');
+ const second=updateNoteDraft(both,'__proto__','support','Safe keyed note');
+ const chosen=updateNoteDraft(second,'TX-104','choice','Waiting for operator');
+ assert.equal(chosen.get('TX-104').choice,'Waiting for operator');
+ assert.equal(chosen.get('TX-104').progress,'Investigate now');
+ const resetChoice=updateNoteDraft(chosen,'TX-104','choice','');
+ assert.deepEqual(resetChoice.get('TX-104'),second.get('TX-104'));
+ assert.deepEqual(first.get('TX-104'),{...emptyNoteDraft,progress:'Investigate now'});
+ assert.deepEqual(second.get('TX-104'),{progress:'Investigate now',support:'Check shift',choice:''});
+ assert.equal(second.get('__proto__').support,'Safe keyed note');
+ assert.equal(empty.size,0);
+ assert.equal(updateNoteDraft(second,'TX-104','progress','Investigate now'),second);
+ const filtered=filterTickets(seedTickets,{status:'Resolved'});
+ assert.ok(!filtered.some(ticket=>ticket.id==='TX-104'));
+ assert.equal(second.get('TX-104').progress,'Investigate now');
+ const clearedProgress=updateNoteDraft(second,'TX-104','progress','');
+ assert.equal(clearedProgress.get('TX-104').support,'Check shift');
+ const clearedFirst=updateNoteDraft(clearedProgress,'TX-104','support','');
+ assert.equal(clearedFirst.has('TX-104'),false);
+ assert.equal(clearedFirst.size,1);
+ const blank={title:'',details:'',area:'Production',severity:'Medium'};
+ assert.equal(hasUnsavedTicketWork(seedTickets,seedTickets,blank,blank,clearedFirst),true);
+ const clearedAll=updateNoteDraft(clearedFirst,'__proto__','support','');
+ assert.equal(hasUnsavedTicketWork(seedTickets,seedTickets,blank,blank,clearedAll),false);
+ assert.throws(()=>updateNoteDraft(empty,'TX-104','unknown','x'));
+});

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { openPhaseHours, currentOpenHours, totalOpenHours, sortCurrentOpenOldest, AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc, hasUnsavedTicketWork, warnBeforeLeaving } from './tickets.js'
+import { updateNoteDraft, emptyNoteDraft, openPhaseHours, currentOpenHours, totalOpenHours, sortCurrentOpenOldest, AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc, hasUnsavedTicketWork, warnBeforeLeaving } from './tickets.js'
 import { openPhaseCsv, downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, previewTicketImport, missingTickets, investigationCsv, waitingCsv, openWorkloadCsv } from './exports.js'
 import './style.css'
 
@@ -9,11 +9,13 @@ const defaults = { query: '', status: '', severity: '', area: '', team: '', sear
 function Status({ message }) {
   return <div className="feedback" role="status">{message}</div>
 }
-function Ticket({ ticket, onAdvance, now }) {
-  const [note, setNote] = useState('')
+function Ticket({ ticket, onAdvance, now, noteDraft, onNoteDraft }) {
+  const note = noteDraft.progress
+  const setNote = value => onNoteDraft(ticket.id, 'progress', value)
   const [error, setError] = useState('')
   const [newestHistory, setNewestHistory] = useState(false)
-  const [choice, setChoice] = useState('')
+  const choice = noteDraft.choice
+  const setChoice = value => onNoteDraft(ticket.id, 'choice', value)
   const options = FLOW[ticket.status]
   const next = options.includes(choice) ? choice : options[0]
   const pendingRequest = waitingRequest(ticket)
@@ -89,10 +91,9 @@ function Ticket({ ticket, onAdvance, now }) {
     <details><summary>Add support note</summary>
       <form className="transition" onSubmit={event => {
         event.preventDefault()
-        const field = event.currentTarget.elements.supportNote
-        try { onAdvance(appendTicketNote(ticket, field.value, new Date().toISOString()), 'Note added'); field.value = ''; setError('') }
+        try { onAdvance(appendTicketNote(ticket, noteDraft.support, new Date().toISOString()), 'Note added'); onNoteDraft(ticket.id, 'support', ''); setError('') }
         catch (problem) { setError(problem.message) }
-      }}><label>Support note<input name="supportNote" required minLength={5} maxLength={240} /></label><button>Add note</button></form>
+      }}><label>Support note<input name="supportNote" required minLength={5} maxLength={240} value={noteDraft.support} onChange={event=>onNoteDraft(ticket.id,'support',event.target.value)} /></label><button>Add note</button></form>
     </details>
     <form className="transition" onSubmit={submit}>
       {options.length > 1 && <label>Next status<select value={next} onChange={event => setChoice(event.target.value)}>{options.map(status => <option key={status}>{status}</option>)}</select></label>}
@@ -108,6 +109,8 @@ function App() {
   const [restored] = useState(() => restoreTickets({ getItem: key => window.localStorage.getItem(key) }, seedTickets))
   const [tickets, setTickets] = useState(restored.tickets)
   const [form, setForm] = useState(emptyForm)
+  const [noteDrafts, setNoteDrafts] = useState(()=>new Map())
+  const editNoteDraft = (id, field, value) => setNoteDrafts(current=>updateNoteDraft(current,id,field,value))
   const [now, setNow] = useState(Date.now)
   const [filters, setFilters] = useState(defaults)
   const [feedback, setFeedback] = useState('')
@@ -134,9 +137,9 @@ function App() {
     } catch { setStorageError('unavailable') }
   }, [tickets, restored.canSave])
   useEffect(() => {
-    if (!hasUnsavedTicketWork(tickets, initialOrSaved.current, form, emptyForm)) return;
+    if (!hasUnsavedTicketWork(tickets, initialOrSaved.current, form, emptyForm, noteDrafts)) return;
     return warnBeforeLeaving(window);
-  }, [tickets, form]);
+  }, [tickets, form, noteDrafts]);
   function add(event) {
     event.preventDefault()
     try {
@@ -270,7 +273,8 @@ function App() {
             <button type="button" className="secondary" disabled={!shown.length} onClick={()=>downloadText("erp-open-phases.csv",openPhaseCsv(shown,now),"text/csv;charset=utf-8")}>Download visible phase duration CSV</button>
             <p className="subtle count" role="status">{shown.length} of {tickets.length} tickets</p>
           </div>
-          {shown.length ? shown.map(ticket => <Ticket key={ticket.id} ticket={ticket} onAdvance={advance} now={now} />) : <p className="surface">{tickets.length ? 'No tickets match these filters.' : 'No tickets yet. Log a fictional issue to get started.'}</p>}
+          {noteDrafts.size > 0 && <div className="surface"><p role="status">Unsaved status or support drafts on {noteDrafts.size} incident(s), including filtered incidents. They remain in this session until submitted or discarded.</p><button type="button" className="secondary" onClick={()=>setNoteDrafts(new Map())}>Discard all unsaved status and support drafts</button></div>}
+          {shown.length ? shown.map(ticket => <Ticket key={ticket.id} ticket={ticket} onAdvance={advance} now={now} noteDraft={noteDrafts.get(ticket.id) ?? emptyNoteDraft} onNoteDraft={editNoteDraft} />) : <p className="surface">{tickets.length ? 'No tickets match these filters.' : 'No tickets yet. Log a fictional issue to get started.'}</p>}
         </section>
       </div>
     </main>

@@ -453,8 +453,23 @@ export function formatEventUtc(at) {
 
 // Creation drafts are intentionally never persisted; a failed final-record save
 // also leaves the last saved array unchanged, so both can warn before leaving.
-export function hasUnsavedTicketWork(tickets, savedTickets, form, emptyForm) {
-  return tickets !== savedTickets || ['title','details','area','severity'].some(key=>form[key]!==emptyForm[key]);
+// Keep incident note drafts keyed by ticket ID, even while a filter hides a card.
+export const emptyNoteDraft = Object.freeze({ progress: '', support: '', choice: '' });
+export function updateNoteDraft(drafts, ticketId, field, value) {
+  if (!['progress','support','choice'].includes(field) || typeof value !== 'string') {
+    throw Error('Invalid incident note draft.');
+  }
+  const existing = drafts.get(ticketId) ?? emptyNoteDraft;
+  if (existing[field] === value) return drafts;
+  const next = new Map(drafts);
+  const updated = {...existing, [field]: value};
+  if (updated.progress === '' && updated.support === '' && updated.choice === '') next.delete(ticketId);
+  else next.set(ticketId, updated);
+  return next;
+}
+
+export function hasUnsavedTicketWork(tickets, savedTickets, form, emptyForm, noteDrafts = new Map()) {
+  return noteDrafts.size > 0 || tickets !== savedTickets || ['title','details','area','severity'].some(key=>form[key]!==emptyForm[key]);
 }
 
 export function warnBeforeLeaving(target) {
