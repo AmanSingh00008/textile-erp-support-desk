@@ -605,3 +605,19 @@ test('wording and routing drafts survive filtered tickets and preserve intention
   assert.throws(()=>updateNoteDraft(drafts,id,'progress',null));
   assert.throws(()=>updateNoteDraft(drafts,id,'issueTitle',false));
 });
+
+test('oldest current waiting request sorts pending operators by the latest request, not creation or support notes', async () => {
+  const {sortCurrentWaitingOldest} = await import('./tickets.js')
+  const mk = id => createTicket(fields,{id,at:time})
+  const investigate = ticket => transitionTicket(ticket,'Investigating','',time)
+  const wait = (ticket,at) => transitionTicket(ticket,'Waiting for operator','Confirm lot number',at)
+  const early = appendTicketNote(wait(investigate(mk('early')),'2026-12-13T12:30:00Z'),'Reminder sent','2026-12-13T16:00:00Z')
+  const earlierButResumed = transitionTicket(wait(investigate(mk('resumed')),'2026-12-13T12:10:00Z'),'Investigating','','2026-12-13T13:00:00Z')
+  const again = wait(earlierButResumed,'2026-12-13T15:00:00Z')
+  const middle = wait(investigate(mk('middle')),'2026-12-13T14:00:00Z')
+  const newTicket = mk('new')
+  const source = [again,newTicket,middle,earlierButResumed,early]
+  assert.deepEqual(sortCurrentWaitingOldest(source),[early,middle,again,newTicket,earlierButResumed])
+  assert.deepEqual(source,[again,newTicket,middle,earlierButResumed,early])
+  assert.deepEqual(sortCurrentWaitingOldest([]),[])
+})

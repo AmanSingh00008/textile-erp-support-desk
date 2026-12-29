@@ -361,6 +361,15 @@ export function waitingAgeHours(ticket, now = Date.now()) {
   return Math.max(0, (now - Date.parse(request.at))/3600000)
 }
 
+// Prioritize current unanswered operator requests. Earlier waiting episodes
+// and later support notes do not change the start of the current request.
+export function sortCurrentWaitingOldest(tickets) {
+  return tickets.map(ticket => ({ticket, at: waitingRequest(ticket)?.at ?? null}))
+    .sort((a,b) => Number(a.at === null) - Number(b.at === null) ||
+      (a.at !== null && b.at !== null ? Date.parse(a.at) - Date.parse(b.at) : 0))
+    .map(({ticket}) => ticket)
+}
+
 export function countByStatus(tickets) {
   const counts = Object.fromEntries(STATES.map(status=>[status,0]));
   for (const ticket of tickets) if (STATES.includes(ticket.status)) counts[ticket.status]++;
