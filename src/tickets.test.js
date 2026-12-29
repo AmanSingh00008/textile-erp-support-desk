@@ -523,3 +523,31 @@ test('total open episode time sums each open period without counting resolved ga
   assert.equal(currentOpenHours(ticket,Date.parse('2026-12-14T13:00:00Z')),2);
   assert.equal(totalOpenHours(ticket,Date.parse('2026-12-14T10:00:00Z')),4.25);
 });
+
+import {openPhaseHours} from './tickets.js';
+test('phase durations reconcile across waits, notes, resolution gaps and reopenings',()=>{
+ let ticket=createTicket({title:'Delayed report',details:'Synthetic test details',area:'Reporting',severity:'Medium'},{id:'TX-PHASE',at:'2026-12-20T08:00:00Z'});
+ ticket=transitionTicket(ticket,'Investigating','','2026-12-20T09:00:00Z');
+ ticket=transitionTicket(ticket,'Waiting for operator','Need sample data','2026-12-20T10:00:00Z');
+ ticket=appendTicketNote(ticket,'Waiting still','2026-12-20T11:00:00Z');
+ ticket=assignTicket(ticket,'Reporting','2026-12-20T12:00:00Z');
+ ticket=transitionTicket(ticket,'Investigating','','2026-12-20T13:00:00Z');
+ ticket=transitionTicket(ticket,'Resolved','Updated report','2026-12-20T14:00:00Z');
+ const resolved={New:1,Investigating:2,'Waiting for operator':3};
+ assert.deepEqual(openPhaseHours(ticket,Date.parse('2026-12-21T08:00:00Z')),resolved);
+ ticket=transitionTicket(ticket,'Investigating','','2026-12-21T09:00:00Z');
+ const now=Date.parse('2026-12-21T10:30:00Z');
+ const phases=openPhaseHours(ticket,now);
+ assert.deepEqual(phases,{New:1,Investigating:3.5,'Waiting for operator':3});
+ assert.equal(Object.values(phases).reduce((a,b)=>a+b,0),totalOpenHours(ticket,now));
+ assert.deepEqual(openPhaseHours(ticket,Date.parse('2026-12-21T08:00:00Z')),resolved);
+});
+test('phase durations include current new and current waiting intervals',()=>{
+ const fresh=seedTickets[0];
+ assert.deepEqual(openPhaseHours(fresh,Date.parse(fresh.history[0].at)+1800000),{New:0.5,Investigating:0,'Waiting for operator':0});
+ const waiting=transitionTicket(seedTickets[1],'Waiting for operator','Need data','2026-12-12T10:00:00Z');
+ const now=Date.parse('2026-12-12T12:00:00Z');
+ const phases=openPhaseHours(waiting,now);
+ assert.equal(phases['Waiting for operator'],2);
+ assert.ok(Math.abs(Object.values(phases).reduce((a,b)=>a+b,0)-totalOpenHours(waiting,now)) < 1e-10);
+});

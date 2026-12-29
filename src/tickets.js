@@ -314,6 +314,25 @@ export function totalOpenHours(ticket, now = Date.now()) {
   return elapsed / 3600000;
 }
 
+// Elapsed time in each open workflow state, across all recorded episodes.
+// Notes, routing and assignment changes do not start new phases. Completed
+// phases are preserved even if the device clock is now behind the record.
+export function openPhaseHours(ticket, now = Date.now()) {
+  const totals = { New: 0, Investigating: 0, 'Waiting for operator': 0 };
+  let status = 'New';
+  let since = Date.parse(ticket.history[0].at);
+  for (const entry of ticket.history.slice(1)) {
+    const next = FLOW[status].find(value => entry.action === status + ' → ' + value);
+    if (!next) continue;
+    const at = Date.parse(entry.at);
+    if (status !== 'Resolved') totals[status] += Math.max(0, at - since);
+    status = next;
+    since = at;
+  }
+  if (status !== 'Resolved') totals[status] += Math.max(0, now - since);
+  return Object.fromEntries(Object.entries(totals).map(([key, ms]) => [key, ms / 3600000]));
+}
+
 export function followUpCount(tickets, now = Date.now()) {
   return tickets.reduce((count, ticket) => count + Number(isStale(ticket, now)), 0)
 }

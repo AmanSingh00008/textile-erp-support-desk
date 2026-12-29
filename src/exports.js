@@ -1,4 +1,4 @@
-import { hasValidWorkflow, latestResolution, resolutionDurationHours, countReopens, firstInvestigationHours, waitingRequest, waitingAgeHours, openAgeHours, currentOpenHours, totalOpenHours, isStale } from './tickets.js'
+import { openPhaseHours, hasValidWorkflow, latestResolution, resolutionDurationHours, countReopens, firstInvestigationHours, waitingRequest, waitingAgeHours, openAgeHours, currentOpenHours, totalOpenHours, isStale } from './tickets.js'
 
 const cell = value => {
   const raw = String(value ?? '')
@@ -107,6 +107,17 @@ export function openWorkloadCsv(tickets, now = Date.now()) {
     const sinceUpdate = Math.max(0,(now-Date.parse(ticket.history.at(-1).at))/3600000);
     if (!Number.isFinite(sinceUpdate)) continue;
     rows.push([ticket.id,ticket.area,ticket.severity,ticket.status,ticket.team || 'Unassigned',age.toFixed(2),sinceUpdate.toFixed(2),isStale(ticket,now)?'Yes':'No',currentOpenHours(ticket,now).toFixed(2),totalOpenHours(ticket,now).toFixed(2)]);
+  }
+  return rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+}
+
+// Phase report keeps elapsed time separate from staff effort and omits wording.
+export function openPhaseCsv(tickets, now = Date.now()) {
+  const rows = [['Ticket','Area','Severity','Status','Support team','New hours','Investigating hours','Waiting for operator hours','Total open episode hours']];
+  for (const ticket of tickets) {
+    const phases = openPhaseHours(ticket, now);
+    rows.push([ticket.id,ticket.area,ticket.severity,ticket.status,ticket.team || 'Unassigned',
+      phases.New.toFixed(2),phases.Investigating.toFixed(2),phases['Waiting for operator'].toFixed(2),totalOpenHours(ticket, now).toFixed(2)]);
   }
   return rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
 }

@@ -137,3 +137,13 @@ test('workload and resolution CSV distinguish summed open episodes from elapsed 
   assert.match(csv,/"47.00","1","4.25"/);
   assert.doesNotMatch(csv,/Sample fixed/);
 });
+
+import {openPhaseCsv} from './exports.js';
+test('phase export reports resolved and open rows with separate elapsed phases and no wording',()=>{
+ const now=Date.parse('2026-12-12T11:10:00Z');
+ const csv=openPhaseCsv([seedTickets[0],seedTickets[2]],now);
+ assert.match(csv,/"TX-104","Dispatch","Critical","New","Unassigned","1.00","0.00","0.00","1.00"/);
+ assert.match(csv,/"TX-102","Reporting","Medium","Resolved","Unassigned","0.50","2.25","0.00","2.75"/);
+ assert.doesNotMatch(csv,/label not printing|saved filter|workstation/);
+ assert.equal(openPhaseCsv([],now).trimEnd().split('\r\n').length,1);
+});

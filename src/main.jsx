@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { currentOpenHours, totalOpenHours, sortCurrentOpenOldest, AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc, hasUnsavedTicketWork, warnBeforeLeaving } from './tickets.js'
-import { downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, previewTicketImport, missingTickets, investigationCsv, waitingCsv, openWorkloadCsv } from './exports.js'
+import { openPhaseHours, currentOpenHours, totalOpenHours, sortCurrentOpenOldest, AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc, hasUnsavedTicketWork, warnBeforeLeaving } from './tickets.js'
+import { openPhaseCsv, downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, previewTicketImport, missingTickets, investigationCsv, waitingCsv, openWorkloadCsv } from './exports.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
@@ -18,6 +18,7 @@ function Ticket({ ticket, onAdvance, now }) {
   const next = options.includes(choice) ? choice : options[0]
   const pendingRequest = waitingRequest(ticket)
   const resolution = latestResolution(ticket)
+  const phases = openPhaseHours(ticket, now)
   const noteRequired = next === 'Resolved' || next === 'Waiting for operator'
   function submit(event) {
     event.preventDefault()
@@ -56,6 +57,7 @@ function Ticket({ ticket, onAdvance, now }) {
     {ticket.status !== 'Resolved' && <p className="subtle">Open for {Math.floor(openAgeHours(ticket, now))} hours since creation</p>}
     {ticket.status !== 'Resolved' && countReopens(ticket) > 0 && <p className="subtle">Current open episode: {Math.floor(currentOpenHours(ticket, now))} hours since last reopening</p>}
     {countReopens(ticket) > 0 && <p className="subtle">Total open episode time: {totalOpenHours(ticket, now).toFixed(1)} hours (excluding time resolved)</p>}
+    <p className="subtle">Elapsed open phases: {phases.New.toFixed(1)}h new · {phases.Investigating.toFixed(1)}h investigating · {phases['Waiting for operator'].toFixed(1)}h waiting for operator (not staff working hours)</p>
     {isStale(ticket, now) && <p className="stale">No update in 24 hours</p>}
     <p className="subtle">First investigation: {firstInvestigationHours(ticket) === null ? "Not started" : firstInvestigationHours(ticket).toFixed(1) + " hours from creation"}</p>
     <p className="state">Status: <strong>{ticket.status}</strong>{countReopens(ticket) > 0 && <span> · Reopened {countReopens(ticket)} time(s)</span>}</p>
@@ -265,6 +267,7 @@ function App() {
             <button type="button" className="secondary" disabled={!shown.length} onClick={()=>downloadText("erp-first-investigation.csv",investigationCsv(shown),"text/csv;charset=utf-8")}>Download first investigation metrics CSV</button>
             <button type="button" className="secondary" disabled={!shown.some(ticket=>waitingRequest(ticket))} onClick={()=>downloadText("erp-waiting.csv",waitingCsv(shown,now),"text/csv;charset=utf-8")}>Download current waiting metrics CSV</button>
             <button type="button" className="secondary" disabled={!shown.some(ticket=>ticket.status!=='Resolved')} onClick={()=>downloadText("erp-open-workload.csv",openWorkloadCsv(shown,now),"text/csv;charset=utf-8")}>Download open workload and follow-up CSV</button>
+            <button type="button" className="secondary" disabled={!shown.length} onClick={()=>downloadText("erp-open-phases.csv",openPhaseCsv(shown,now),"text/csv;charset=utf-8")}>Download visible phase duration CSV</button>
             <p className="subtle count" role="status">{shown.length} of {tickets.length} tickets</p>
           </div>
           {shown.length ? shown.map(ticket => <Ticket key={ticket.id} ticket={ticket} onAdvance={advance} now={now} />) : <p className="surface">{tickets.length ? 'No tickets match these filters.' : 'No tickets yet. Log a fictional issue to get started.'}</p>}
