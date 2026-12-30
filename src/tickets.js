@@ -152,6 +152,22 @@ export function openByTeam(tickets) {
   return counts
 }
 
+// Team workload counts are based on current routing and status; critical,
+// waiting and follow-up are independent, possibly overlapping subsets.
+export function teamWorkload(tickets, now = Date.now()) {
+  const rows = [...TEAMS, 'Unassigned'].map(team => ({ team, open:0, critical:0, waiting:0, followUp:0 }));
+  const byTeam = new Map(rows.map(row => [row.team, row]));
+  for (const ticket of tickets) {
+    if (ticket.status === 'Resolved') continue;
+    const row = byTeam.get(ticket.team) ?? byTeam.get('Unassigned');
+    row.open++;
+    if (ticket.severity === 'Critical') row.critical++;
+    if (ticket.status === 'Waiting for operator') row.waiting++;
+    if (isStale(ticket, now)) row.followUp++;
+  }
+  return rows;
+}
+
 export function openBySeverity(tickets) {
   const counts = Object.fromEntries(SEVERITIES.map(level => [level, 0]))
   for (const ticket of tickets) {

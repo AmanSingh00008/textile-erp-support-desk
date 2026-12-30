@@ -1,4 +1,4 @@
-import { openPhaseHours, hasValidWorkflow, latestResolution, resolutionDurationHours, countReopens, firstInvestigationHours, waitingRequest, waitingAgeHours, openAgeHours, currentOpenHours, totalOpenHours, isStale } from './tickets.js'
+import { teamWorkload, openPhaseHours, hasValidWorkflow, latestResolution, resolutionDurationHours, countReopens, firstInvestigationHours, waitingRequest, waitingAgeHours, openAgeHours, currentOpenHours, totalOpenHours, isStale } from './tickets.js'
 
 const cell = value => {
   const raw = String(value ?? '')
@@ -120,4 +120,11 @@ export function openPhaseCsv(tickets, now = Date.now()) {
       phases.New.toFixed(2),phases.Investigating.toFixed(2),phases['Waiting for operator'].toFixed(2),totalOpenHours(ticket, now).toFixed(2)]);
   }
   return rows.map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+}
+
+// Shift workload summary contains only aggregate counts, no incident identifiers or wording.
+export function teamWorkloadCsv(tickets, now = Date.now()) {
+  const heading = ['Support team','Open','Critical open','Waiting for operator','Needs follow-up (24h)'];
+  const rows = teamWorkload(tickets, now).map(row => [row.team,row.open,row.critical,row.waiting,row.followUp]);
+  return [heading,...rows].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
 }

@@ -621,3 +621,24 @@ test('oldest current waiting request sorts pending operators by the latest reque
   assert.deepEqual(source,[again,newTicket,middle,earlierButResumed,early])
   assert.deepEqual(sortCurrentWaitingOldest([]),[])
 })
+
+
+test('support team workload reconciles open, critical, waiting and exact follow-up queue filters', async () => {
+  const {teamWorkload} = await import('./tickets.js');
+  const waiting = transitionTicket(transitionTicket(fresh(),'Investigating','','2026-12-13T13:00:00Z'),'Waiting for operator','Need sample','2026-12-13T14:00:00Z');
+  const assigned = assignTicket(waiting,'Application Support','2026-12-13T15:00:00Z');
+  const tickets = [assigned,seedTickets[1],seedTickets[2]];
+  const now = Date.parse('2026-12-14T15:00:00Z');
+  const rows = teamWorkload(tickets, now);
+  assert.deepEqual(rows.find(row=>row.team==='Application Support'),{team:'Application Support',open:1,critical:1,waiting:1,followUp:1});
+  assert.equal(teamWorkload(tickets, now-1).find(row=>row.team==='Application Support').followUp,0);
+  assert.equal(rows.reduce((sum,row)=>sum+row.open,0),summarize(tickets).open);
+  for (const row of rows) {
+    const {team}=row;
+    assert.equal(row.open,filterTickets(tickets,{team,openOnly:true,now}).length);
+    assert.equal(row.critical,filterTickets(tickets,{team,openOnly:true,severity:'Critical',now}).length);
+    assert.equal(row.waiting,filterTickets(tickets,{team,status:'Waiting for operator',now}).length);
+    assert.equal(row.followUp,filterTickets(tickets,{team,staleOnly:true,now}).length);
+  }
+  assert.deepEqual(teamWorkload([],now).map(row=>row.open),[0,0,0,0]);
+});

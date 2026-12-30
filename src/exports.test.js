@@ -147,3 +147,14 @@ test('phase export reports resolved and open rows with separate elapsed phases a
  assert.doesNotMatch(csv,/label not printing|saved filter|workstation/);
  assert.equal(openPhaseCsv([],now).trimEnd().split('\r\n').length,1);
 });
+
+
+test('all-team workload export includes zero rows and omits all incident wording and IDs', async () => {
+  const {teamWorkloadCsv}=await import('./exports.js');
+  const csv = teamWorkloadCsv(seedTickets,Date.parse('2026-12-13T10:10:00Z'));
+  assert.match(csv,/"Unassigned","2","1","0","2"/);
+  assert.match(csv,/"Service Desk","0","0","0","0"/);
+  assert.doesNotMatch(csv,/TX-|Yarn|printer|Comparing/);
+  assert.equal(csv.trimEnd().split('\r\n').length,5);
+  assert.match(teamWorkloadCsv([]),/"Unassigned","0","0","0","0"/);
+});

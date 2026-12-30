@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { updateNoteDraft, emptyNoteDraft, openPhaseHours, currentOpenHours, totalOpenHours, sortCurrentOpenOldest, sortCurrentWaitingOldest, AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, openByTeam, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc, hasUnsavedTicketWork, warnBeforeLeaving } from './tickets.js'
-import { openPhaseCsv, downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, previewTicketImport, missingTickets, investigationCsv, waitingCsv, openWorkloadCsv } from './exports.js'
+import { updateNoteDraft, emptyNoteDraft, openPhaseHours, currentOpenHours, totalOpenHours, sortCurrentOpenOldest, sortCurrentWaitingOldest, AREAS, TEAMS, assignTicket, SEVERITIES, STATES, FLOW, createTicket, appendTicketNote, reviseTicket, rerouteTicket, transitionTicket, filterTickets, prioritizeTickets, mostRecentlyUpdated, sortByCreated, isStale, waitingRequest, summarize, openByArea, teamWorkload, openBySeverity, restoreTickets, persistTicketsIfUnchanged, seedTickets, latestResolution, openAgeHours, followUpCount, filterByUpdateDate, countReopens, resolutionDurationHours, waitingAgeHours, countByStatus, prioritizeOldestTickets, waitingOverHours, firstInvestigationHours, unresolvedUnassigned, adjustDateRange, toggleQueueFlag, changeQueueStatus, availableQueueStatuses, waitingForInvestigation, formatEventUtc, hasUnsavedTicketWork, warnBeforeLeaving } from './tickets.js'
+import { teamWorkloadCsv, openPhaseCsv, downloadText, queueCsv, historyCsv, resolutionCsv, makeBackup, parseBackup, previewTicketImport, missingTickets, investigationCsv, waitingCsv, openWorkloadCsv } from './exports.js'
 import './style.css'
 
 const emptyForm = { title: '', details: '', area: 'Production', severity: 'Medium' }
@@ -242,7 +242,17 @@ function App() {
             <ul>{Object.entries(openByArea(tickets)).map(([area, count]) => <li key={area}><button type="button" className="secondary" onClick={() => setFilters({...defaults, area, openOnly:true})}>{area}: {count}</button></li>)}</ul>
           </details>
           <details className="surface workload"><summary>Open tickets by support team</summary>
-            <ul>{Object.entries(openByTeam(tickets)).map(([team, count]) => <li key={team}><button type="button" className="secondary" onClick={() => setFilters({...defaults, team, openOnly:true})}>{team}: {count}</button></li>)}</ul>
+            <p className="subtle">All incidents, regardless of queue filters. Critical, waiting and follow-up counts can overlap.</p>
+            {teamWorkload(tickets,now).map(row => <div key={row.team}>
+              <h3>{row.team}</h3>
+              <ul>
+                <li><button type="button" className="secondary" aria-label={row.team+' open: '+row.open} onClick={()=>setFilters({...defaults,team:row.team,openOnly:true})}>Open: {row.open}</button></li>
+                <li><button type="button" className="secondary" aria-label={row.team+' critical open: '+row.critical} onClick={()=>setFilters({...defaults,team:row.team,openOnly:true,severity:'Critical'})}>Critical: {row.critical}</button></li>
+                <li><button type="button" className="secondary" aria-label={row.team+' waiting for operator: '+row.waiting} onClick={()=>setFilters({...defaults,team:row.team,status:'Waiting for operator',sort:'waitingOldest'})}>Waiting: {row.waiting}</button></li>
+                <li><button type="button" className="secondary" aria-label={row.team+' needs follow-up: '+row.followUp} onClick={()=>setFilters({...defaults,team:row.team,staleOnly:true})}>Needs follow-up: {row.followUp}</button></li>
+              </ul>
+            </div>)}
+            <button type="button" className="secondary" onClick={()=>downloadText('erp-team-workload.csv',teamWorkloadCsv(tickets,now),'text/csv;charset=utf-8')}>Download all-team workload counts (CSV)</button>
           </details>
           <details className="surface workload"><summary>Open tickets by severity</summary>
             <ul>{Object.entries(openBySeverity(tickets)).reverse().map(([severity,count]) => <li key={severity}><button type="button" className="secondary" onClick={() => setFilters({...defaults, severity, openOnly:true})}>{severity}: {count}</button></li>)}</ul>
