@@ -330,6 +330,19 @@ export function totalOpenHours(ticket, now = Date.now()) {
   return elapsed / 3600000;
 }
 
+// Prioritize recurring open incidents by cumulative open time, not the
+// time since initial creation or the latest reopening alone. Resolved
+// incidents remain after actionable ones.
+export function sortTotalOpenLongest(tickets, now = Date.now()) {
+  return tickets.map(ticket => ({ticket, hours: totalOpenHours(ticket, now)}))
+    .sort((a,b) => Number(a.ticket.status === 'Resolved') - Number(b.ticket.status === 'Resolved') ||
+      b.hours - a.hours ||
+      SEVERITIES.indexOf(b.ticket.severity) - SEVERITIES.indexOf(a.ticket.severity) ||
+      Date.parse(a.ticket.history[0].at) - Date.parse(b.ticket.history[0].at) ||
+      a.ticket.id.localeCompare(b.ticket.id))
+    .map(({ticket}) => ticket);
+}
+
 // Elapsed time in each open workflow state, across all recorded episodes.
 // Notes, routing and assignment changes do not start new phases. Completed
 // phases are preserved even if the device clock is now behind the record.

@@ -642,3 +642,37 @@ test('support team workload reconciles open, critical, waiting and exact follow-
   }
   assert.deepEqual(teamWorkload([],now).map(row=>row.open),[0,0,0,0]);
 });
+
+
+test('cumulative open queue order excludes resolved gaps and keeps resolved tickets last', async () => {
+  const {sortTotalOpenLongest,totalOpenHours} = await import('./tickets.js')
+  const start='2026-12-13T00:00:00Z'
+  const at=h=>new Date(Date.parse(start)+h*3600000).toISOString()
+  const create=(id,h,severity='Medium')=>createTicket({...fields,severity},{id,at:at(h)})
+  let recurring=create('Recurring',0)
+  recurring=transitionTicket(recurring,'Investigating','',at(0))
+  recurring=transitionTicket(recurring,'Resolved','Initial repair complete',at(5))
+  recurring=transitionTicket(recurring,'Investigating','Issue returned',at(9))
+  recurring=appendTicketNote(recurring,'Investigating today',at(10))
+  const continuous=create('Continuous',5)
+  let closed=create('Closed',0)
+  closed=transitionTicket(closed,'Investigating','',at(0))
+  closed=transitionTicket(closed,'Resolved','Issue repaired',at(10))
+  const newer=create('Newer',11)
+  const now=Date.parse(at(12))
+  assert.equal(totalOpenHours(recurring,now),8)
+  assert.equal(totalOpenHours(continuous,now),7)
+  assert.equal(totalOpenHours(closed,now),10)
+  const source=[newer,closed,continuous,recurring]
+  assert.deepEqual(sortTotalOpenLongest(source,now),[recurring,continuous,newer,closed])
+  assert.deepEqual(source,[newer,closed,continuous,recurring])
+  assert.deepEqual(sortTotalOpenLongest([],now),[])
+})
+
+test('cumulative open queue ties use severity and stable ticket IDs', async () => {
+  const {sortTotalOpenLongest} = await import('./tickets.js')
+  const make=(id,severity)=>createTicket({...fields,severity},{id,at:time})
+  const low=make('A-low','Low'), alpha=make('A-critical','Critical'), beta=make('B-critical','Critical')
+  const now=Date.parse(time)+3600000
+  assert.deepEqual(sortTotalOpenLongest([beta,low,alpha],now),[alpha,beta,low])
+})
